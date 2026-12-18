@@ -1,0 +1,22 @@
+# Dépendances
+node_modules/
+
+# Fichiers d'environnement
+.env
+.env.local
+.env.*.local
+
+# Fichiers de build / cache
+dist/
+build/
+.cache/
+
+# Fichiers système & éditeurs
+.DS_Store
+Thumbs.db
+Desktop.ini
+*.log
+
+# Dossiers locaux ignorés
+ExportBlock-a0bccc60-ceb5-4b3e-8b2a-849daf04703a/
+Top 10/
