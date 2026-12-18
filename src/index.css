@@ -1,0 +1,203 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html,
+  body {
+    background-color: #040814;
+    color: #e2e8f0;
+    font-family: 'Inter', sans-serif;
+    min-height: 100%;
+    overflow-x: hidden;
+  }
+
+  body {
+    background-image:
+      radial-gradient(ellipse 80% 50% at 50% -10%, rgba(0, 210, 255, 0.16), transparent 65%),
+      radial-gradient(circle at 85% 20%, rgba(56, 189, 248, 0.08), transparent 40%),
+      radial-gradient(circle at 15% 80%, rgba(14, 165, 233, 0.08), transparent 45%),
+      linear-gradient(to right, rgba(56, 189, 248, 0.035) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(56, 189, 248, 0.035) 1px, transparent 1px);
+    background-size: 100% 100%, 100% 100%, 100% 100%, 48px 48px, 48px 48px;
+    background-attachment: fixed;
+  }
+
+  /* Scrollbar sombre style ORV */
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  ::-webkit-scrollbar-track {
+    background: #040814;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: rgba(56, 189, 248, 0.28);
+    border-radius: 4px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: rgba(0, 210, 255, 0.55);
+  }
+}
+
+@layer components {
+  .orv-window {
+    position: relative;
+    background: linear-gradient(160deg, rgba(10, 23, 52, 0.86) 0%, rgba(5, 11, 28, 0.92) 100%);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid rgba(56, 189, 248, 0.32);
+    box-shadow:
+      0 0 24px rgba(0, 210, 255, 0.09),
+      inset 0 1px 0 rgba(186, 230, 253, 0.14);
+  }
+
+  .orv-window-gold {
+    border-color: rgba(251, 191, 36, 0.42);
+    box-shadow:
+      0 0 26px rgba(251, 191, 36, 0.12),
+      inset 0 1px 0 rgba(254, 243, 199, 0.14);
+  }
+
+  .orv-window-crimson {
+    border-color: rgba(244, 63, 94, 0.42);
+    box-shadow:
+      0 0 26px rgba(244, 63, 94, 0.14),
+      inset 0 1px 0 rgba(255, 228, 230, 0.12);
+  }
+
+  .orv-input {
+    @apply w-full rounded-md border border-sky-400/25 bg-[#040a1a]/90 px-3 py-2 text-sm text-slate-100 placeholder-slate-500 transition focus:border-orv-cyan focus:outline-none focus:ring-1 focus:ring-orv-cyan/60;
+  }
+
+  .orv-btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-md border border-orv-cyan/70 bg-orv-cyan/15 px-4 py-2 font-display text-sm font-semibold tracking-wider text-cyan-100 shadow-[0_0_16px_rgba(0,210,255,0.22)] transition hover:bg-orv-cyan/25 hover:text-white hover:shadow-[0_0_22px_rgba(0,210,255,0.42)] disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .orv-btn-ghost {
+    @apply inline-flex items-center justify-center gap-2 rounded-md border border-sky-400/25 bg-slate-900/50 px-3.5 py-2 font-display text-sm font-medium tracking-wide text-slate-300 transition hover:border-sky-400/55 hover:bg-sky-500/10 hover:text-white disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .orv-btn-danger {
+    @apply inline-flex items-center justify-center gap-2 rounded-md border border-rose-500/50 bg-rose-500/15 px-3.5 py-2 font-display text-sm font-semibold tracking-wide text-rose-200 transition hover:bg-rose-500/25 hover:text-white disabled:cursor-not-allowed disabled:opacity-50;
+  }
+}
+
+/* Transforme les logos PNG noirs transparents en sigles lumineux néon cyan/blanc */
+.orv-logo-glow {
+  filter: invert(1) brightness(1.08) drop-shadow(0 0 8px rgba(0, 210, 255, 0.85));
+}
+
+.orv-logo-glow-gold {
+  filter: invert(1) sepia(1) saturate(3) hue-rotate(5deg) brightness(1.1)
+    drop-shadow(0 0 10px rgba(251, 191, 36, 0.85));
+}
+
+/* === Styles Mode Vue Skill Sheet (portés en lecture seule depuis Skills-Sheet) === */
+.font-small-caps {
+  font-variant-caps: small-caps;
+}
+
+.editor-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: #334155 transparent;
+}
+
+.book-perspective {
+  perspective: 2200px;
+}
+
+.book-flip-leaf {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 50%;
+  transform-style: preserve-3d;
+  will-change: transform;
+  pointer-events: none;
+}
+
+.book-flip-leaf-next {
+  left: 50%;
+  transform-origin: left center;
+  animation: book-turn-next 500ms cubic-bezier(0.42, 0.08, 0.22, 1) forwards;
+}
+
+.book-flip-leaf-prev {
+  left: 0;
+  transform-origin: right center;
+  animation: book-turn-prev 500ms cubic-bezier(0.42, 0.08, 0.22, 1) forwards;
+}
+
+.book-flip-face {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: stretch;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  overflow: hidden;
+}
+
+.book-flip-face-back {
+  transform: rotateY(180deg);
+}
+
+.book-flip-spine-shadow {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  animation: book-turn-shadow 500ms ease-in-out forwards;
+}
+
+.book-single-turn-next {
+  transform-origin: left center;
+  animation: book-single-turn-next 420ms cubic-bezier(0.25, 0.8, 0.25, 1) both;
+}
+
+.book-single-turn-prev {
+  transform-origin: right center;
+  animation: book-single-turn-prev 420ms cubic-bezier(0.25, 0.8, 0.25, 1) both;
+}
+
+@keyframes book-turn-next {
+  0% { transform: rotateY(0deg); }
+  100% { transform: rotateY(-180deg); }
+}
+
+@keyframes book-turn-prev {
+  0% { transform: rotateY(0deg); }
+  100% { transform: rotateY(180deg); }
+}
+
+@keyframes book-turn-shadow {
+  0% { background: linear-gradient(90deg, rgba(12, 7, 3, 0) 0%, rgba(12, 7, 3, 0) 100%); }
+  50% { background: linear-gradient(90deg, rgba(12, 7, 3, 0.36) 0%, rgba(12, 7, 3, 0.08) 50%, rgba(12, 7, 3, 0.36) 100%); }
+  100% { background: linear-gradient(90deg, rgba(12, 7, 3, 0) 0%, rgba(12, 7, 3, 0) 100%); }
+}
+
+@keyframes book-single-turn-next {
+  0% { opacity: 0.45; transform: perspective(1800px) rotateY(14deg) translateX(22px); }
+  100% { opacity: 1; transform: perspective(1800px) rotateY(0deg) translateX(0); }
+}
+
+@keyframes book-single-turn-prev {
+  0% { opacity: 0.45; transform: perspective(1800px) rotateY(-14deg) translateX(-22px); }
+  100% { opacity: 1; transform: perspective(1800px) rotateY(0deg) translateX(0); }
+}
+
+@media (max-width: 560px) {
+  .book-mobile-fluid .book-skills-grid > article {
+    width: 100% !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .book-flip-leaf-next,
+  .book-flip-leaf-prev,
+  .book-flip-spine-shadow,
+  .book-single-turn-next,
+  .book-single-turn-prev {
+    animation-duration: 1ms !important;
+  }
+}

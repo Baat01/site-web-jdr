@@ -18,5 +18,6 @@ Desktop.ini
 *.log
 
 # Dossiers locaux ignorés
+data-import/
 ExportBlock-a0bccc60-ceb5-4b3e-8b2a-849daf04703a/
 Top 10/
