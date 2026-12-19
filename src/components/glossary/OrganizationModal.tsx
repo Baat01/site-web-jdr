@@ -77,7 +77,7 @@ export function OrganizationModal({
   onDeleted,
   onRefresh,
 }: OrganizationModalProps) {
-  const { isAuthenticated, isAdmin, isPreviewMode, user } = useAuth();
+  const { isAuthenticated, isAdmin, isPreviewMode, isViewingAs, effectiveUserId } = useAuth();
   const navigate = useNavigate();
   const isNew = organization === null;
   const [editing, setEditing] = useState(isNew);
@@ -190,7 +190,7 @@ export function OrganizationModal({
           is_revealed: isAdmin ? isRevealed : true,
           revealed_to_user_ids: isAdmin ? revealedToUserIds : [],
         },
-        user?.id,
+        effectiveUserId ?? undefined,
         isAdmin,
       );
 
@@ -224,7 +224,7 @@ export function OrganizationModal({
         role_in_org: newMemberRole.trim() || null,
         visibility: isAdmin ? newMemberVis : 'public',
       },
-      user?.id,
+      effectiveUserId ?? undefined,
       isAdmin,
     );
     setNewMemberKey('');
@@ -399,13 +399,12 @@ export function OrganizationModal({
                 </span>
                 {isAdmin && organization && (
                   <span
-                    className={`rounded border px-2 py-0.5 font-mono text-[10px] uppercase ${
-                      organization.is_revealed
-                        ? 'border-emerald-400/40 bg-emerald-500/10 text-emerald-300'
-                        : (organization.revealed_to_user_ids?.length ?? 0) > 0
-                          ? 'border-orv-cyan/45 bg-orv-cyan/15 text-cyan-200'
-                          : 'border-amber-400/40 bg-amber-500/15 text-amber-200'
-                    }`}
+                    className={`rounded border px-2 py-0.5 font-mono text-[10px] uppercase ${organization.is_revealed
+                      ? 'border-emerald-400/40 bg-emerald-500/10 text-emerald-300'
+                      : (organization.revealed_to_user_ids?.length ?? 0) > 0
+                        ? 'border-orv-cyan/45 bg-orv-cyan/15 text-cyan-200'
+                        : 'border-amber-400/40 bg-amber-500/15 text-amber-200'
+                      }`}
                   >
                     {organization.is_revealed
                       ? 'Révélée'
@@ -434,7 +433,7 @@ export function OrganizationModal({
                     try {
                       let updated = organization;
                       if (nextRev !== organization.is_revealed) {
-                        updated = await toggleOrganizationReveal(organization.id, nextRev, user?.id);
+                        updated = await toggleOrganizationReveal(organization.id, nextRev, effectiveUserId ?? undefined);
                       }
                       const curIds = updated.revealed_to_user_ids ?? [];
                       if (
@@ -444,7 +443,7 @@ export function OrganizationModal({
                         updated = await updateOrganizationRevealedTo(
                           organization.id,
                           nextIds,
-                          user?.id,
+                          effectiveUserId ?? undefined,
                         );
                       }
                       onSaved(updated);
@@ -473,7 +472,7 @@ export function OrganizationModal({
               )}
 
               <div className="flex flex-wrap gap-2">
-                {isAuthenticated && (
+                {isAuthenticated && !isViewingAs && (
                   <button
                     type="button"
                     onClick={() => setEditing(true)}
@@ -494,7 +493,7 @@ export function OrganizationModal({
                           const up = await toggleOrganizationReveal(
                             organization.id,
                             !organization.is_revealed,
-                            user?.id,
+                            effectiveUserId ?? undefined,
                           );
                           onSaved(up);
                         } finally {
@@ -647,7 +646,7 @@ export function OrganizationModal({
                           <button
                             type="button"
                             onClick={() =>
-                              publishOrganizationMemberToPlayers(member, user?.id).then(onRefresh)
+                              publishOrganizationMemberToPlayers(member, effectiveUserId ?? undefined).then(onRefresh)
                             }
                             className="rounded border border-orv-cyan/40 p-1 text-cyan-200 hover:bg-orv-cyan/20"
                             title="Révéler ce membre aux joueurs"
@@ -655,7 +654,7 @@ export function OrganizationModal({
                             <Share2 className="h-3 w-3" />
                           </button>
                         )}
-                        {(isAdmin || member.visibility === 'public') && (
+                        {(isAdmin || (member.visibility === 'public' && isAuthenticated && !isViewingAs)) && (
                           <button
                             type="button"
                             onClick={() => deleteOrganizationMember(member.id).then(onRefresh)}

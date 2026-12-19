@@ -36,7 +36,7 @@ function clampZoom(value: number): number {
 }
 
 export function CharacterSheetPage() {
-  const { isAuthenticated, isAdmin, isPreviewMode, user } = useAuth();
+  const { isAuthenticated, isAdmin, isPreviewMode, effectiveUserId } = useAuth();
   const [sheets, setSheets] = useState<CharacterSheetRecord[]>([]);
   const [profiles, setProfiles] = useState<Profile[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -69,7 +69,7 @@ export function CharacterSheetPage() {
     setLoading(true);
     setError(null);
     try {
-      const list = await fetchCharacterSheets(isAdmin, user?.id ?? null);
+      const list = await fetchCharacterSheets(isAdmin, effectiveUserId);
       setSheets(list);
       setSelectedId((prev) =>
         prev && list.some((s) => s.id === prev) ? prev : list[0]?.id ?? null,
@@ -82,7 +82,7 @@ export function CharacterSheetPage() {
     } finally {
       setLoading(false);
     }
-  }, [user?.id, isAdmin]);
+  }, [effectiveUserId, isAdmin]);
 
   useEffect(() => {
     loadData();
@@ -118,7 +118,7 @@ export function CharacterSheetPage() {
         character_name: result.sheet.characterName?.trim() || null,
         sheet_data: result.sheet as unknown as Record<string, unknown>,
         assigned_user_id: null,
-        uploaded_by: user?.id ?? null,
+        uploaded_by: effectiveUserId,
       });
       setSheets((prev) => [created, ...prev]);
       setSelectedId(created.id);

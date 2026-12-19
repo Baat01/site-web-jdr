@@ -79,7 +79,7 @@ export function NpcModal({
   onDeleted,
   onRelationsRefresh,
 }: NpcModalProps) {
-  const { isAuthenticated, isAdmin, isPreviewMode, user } = useAuth();
+  const { isAuthenticated, isAdmin, isPreviewMode, isViewingAs, effectiveUserId } = useAuth();
   const isNew = npc === null;
   const [editing, setEditing] = useState(isNew);
   const [saving, setSaving] = useState(false);
@@ -217,7 +217,7 @@ export function NpcModal({
           is_revealed: isAdmin ? isRevealed : true,
           revealed_to_user_ids: isAdmin ? revealedToUserIds : [],
         },
-        user?.id,
+        effectiveUserId ?? undefined,
         isAdmin,
       );
 
@@ -250,7 +250,7 @@ export function NpcModal({
     if (!npc || !isAdmin) return;
     setToggling(true);
     try {
-      const updated = await toggleNpcReveal(npc.id, !npc.is_revealed, user?.id);
+      const updated = await toggleNpcReveal(npc.id, !npc.is_revealed, effectiveUserId ?? undefined);
       onSaved(updated);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Impossible de changer la visibilité.');
@@ -644,14 +644,14 @@ export function NpcModal({
                     try {
                       let updated = npc;
                       if (nextRev !== npc.is_revealed) {
-                        updated = await toggleNpcReveal(npc.id, nextRev, user?.id);
+                        updated = await toggleNpcReveal(npc.id, nextRev, effectiveUserId ?? undefined);
                       }
                       const curIds = updated.revealed_to_user_ids ?? [];
                       if (
                         nextIds.length !== curIds.length ||
                         nextIds.some((id) => !curIds.includes(id))
                       ) {
-                        updated = await updateNpcRevealedTo(npc.id, nextIds, user?.id);
+                        updated = await updateNpcRevealedTo(npc.id, nextIds, effectiveUserId ?? undefined);
                       }
                       onSaved(updated);
                     } catch (err) {
@@ -666,7 +666,7 @@ export function NpcModal({
               )}
 
               <div className="flex flex-wrap gap-2 pt-1">
-                {isAuthenticated && (
+                {isAuthenticated && !isViewingAs && (
                   <button
                     type="button"
                     onClick={() => setEditing(true)}
@@ -748,7 +748,7 @@ export function NpcModal({
                             const updated = await revealNpcRace(
                               npc.id,
                               gmNotes.gm_race ?? null,
-                              user?.id,
+                              effectiveUserId ?? undefined,
                             );
                             onSaved(updated);
                           } catch (err) {
@@ -766,7 +766,7 @@ export function NpcModal({
                         type="button"
                         onClick={async () => {
                           try {
-                            const updated = await resetNpcRace(npc.id, user?.id);
+                            const updated = await resetNpcRace(npc.id, effectiveUserId ?? undefined);
                             onSaved(updated);
                           } catch (err) {
                             setError(err instanceof Error ? err.message : 'Erreur masquage race.');

@@ -2898,7 +2898,7 @@ export const PREVIEW_TOURNAMENT_STAGES: TournamentStage[] = [
     "title": "Phase Finale — Draft & Arbre Top 16",
     "stage_type": "draft_bracket",
     "description": "Les 4 capitaines draftent tour à tour les 16 finalistes. Chaque pick place automatiquement le combattant à son seed exact dans l’arbre à élimination directe.",
-    "rules_markdown": "- **Format :** Arbre Top 16 à élimination directe (**Single Elimination**).\n- **Tous les matchs en Bo3**, **Grande Finale en Bo5**.\n- **Draft :** 4 capitaines (4 picks chacun), placement automatique selon l’ordre des seeds (`1v16, 8v9, 5v12, 4v13, 6v11, 3v14, 7v10, 2v15`).",
+    "rules_markdown": "- **Format :** Arbre Top 16 à élimination directe (**Single Elimination**).\n- **Tous les matchs en Bo3**, **Grande Finale en Bo5**.\n- **Draft :** 4 capitaines (4 picks chacun), placement automatique selon l’ordre exact des seeds (`1v16, 8v9, 4v13, 5v12, 2v15, 7v10, 3v14, 6v11`).",
     "image_url": null,
     "target_eliminations": null,
     "target_repicks": null,
@@ -4055,15 +4055,15 @@ export const PREVIEW_TOURNAMENT_SLOTS: TournamentDraftSlot[] = [
     "id": "preview-slot-1",
     "tournament_id": "preview-tournament-3",
     "slot_number": 1,
-    "slot_name": "MJ",
+    "slot_name": "Baptiste (MJ)",
     "slot_color": "#fbbf24",
     "assigned_user_id": "preview-admin",
     "pick_order": 1,
     "seed_positions": [
       1,
-      8,
-      9,
-      16
+      7,
+      12,
+      14
     ],
     "created_at": "2026-01-01T00:00:00.000Z",
     "updated_at": "2026-01-01T00:00:00.000Z"
@@ -4072,15 +4072,15 @@ export const PREVIEW_TOURNAMENT_SLOTS: TournamentDraftSlot[] = [
     "id": "preview-slot-2",
     "tournament_id": "preview-tournament-3",
     "slot_number": 2,
-    "slot_name": "Elliot",
-    "slot_color": "#00d2ff",
+    "slot_name": "Kylian (Illisio)",
+    "slot_color": "#a78bfa",
     "assigned_user_id": "preview-illisio",
     "pick_order": 2,
     "seed_positions": [
       2,
-      7,
-      10,
-      15
+      5,
+      11,
+      16
     ],
     "created_at": "2026-01-01T00:00:00.000Z",
     "updated_at": "2026-01-01T00:00:00.000Z"
@@ -4089,15 +4089,15 @@ export const PREVIEW_TOURNAMENT_SLOTS: TournamentDraftSlot[] = [
     "id": "preview-slot-3",
     "tournament_id": "preview-tournament-3",
     "slot_number": 3,
-    "slot_name": "Kylian",
-    "slot_color": "#a78bfa",
-    "assigned_user_id": null,
+    "slot_name": "Elliot (Kayn)",
+    "slot_color": "#00d2ff",
+    "assigned_user_id": "preview-kayn",
     "pick_order": 3,
     "seed_positions": [
       3,
-      6,
-      11,
-      14
+      8,
+      10,
+      13
     ],
     "created_at": "2026-01-01T00:00:00.000Z",
     "updated_at": "2026-01-01T00:00:00.000Z"
@@ -4106,15 +4106,15 @@ export const PREVIEW_TOURNAMENT_SLOTS: TournamentDraftSlot[] = [
     "id": "preview-slot-4",
     "tournament_id": "preview-tournament-3",
     "slot_number": 4,
-    "slot_name": "Paul",
+    "slot_name": "Paul (Lios)",
     "slot_color": "#34d399",
-    "assigned_user_id": null,
+    "assigned_user_id": "preview-lios",
     "pick_order": 4,
     "seed_positions": [
       4,
-      5,
-      12,
-      13
+      6,
+      9,
+      15
     ],
     "created_at": "2026-01-01T00:00:00.000Z",
     "updated_at": "2026-01-01T00:00:00.000Z"

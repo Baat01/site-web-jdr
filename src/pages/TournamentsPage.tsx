@@ -66,8 +66,8 @@ const STATUS_META: Record<TournamentStatus, { label: string; className: string }
 };
 
 export function TournamentsPage() {
-  const { isAdmin, isPreviewMode, role, user, profile } = useAuth();
-  const currentUserId = profile?.id ?? user?.id ?? null;
+  const { isAdmin, isPreviewMode, role, effectiveUserId } = useAuth();
+  const currentUserId = effectiveUserId;
   const [tournaments, setTournaments] = useState<Tournament[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [subTab, setSubTab] = useState<'interactive' | 'bracket'>('interactive');

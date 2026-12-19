@@ -177,6 +177,17 @@ Exécutez ces 3 étapes **dans l'ordre exact** :
    - Variable optionnelle : `VITE_PLAYER_AUTH_KEY` (clé technique interne dédiée uniquement aux 3 comptes joueurs `USER` ; valeur par défaut documentée dans `.env.example` — si vous la personnalisez, pensez à l'ajouter aussi dans les **GitHub Secrets**).
 - Ne modifie jamais `player_notes`, `deity` / `deity_tier` saisis par les joueurs, `avatar_url` personnalisés, PNJ créés par des joueurs, relations `public`, `bingo_books`, `codex_entries` ni `character_sheets`.
 
+### Mise à jour v9 (Aperçu MJ « Voir en tant que… », discrétion Bingo Book, seeds Interclasse & menus portails)
+1. **Migration SQL (`supabase/migration_v9.sql`)** : exécutez [`supabase/migration_v9.sql`](supabase/migration_v9.sql) dans le SQL Editor de Supabase (100 % idempotente) **avant de pousser sur `main`** :
+   - met à jour `public.submit_tournament_draft_pick` avec l'ordre exact des seeds Challonge : `1v16, 8v9, 4v13, 5v12, 2v15, 7v10, 3v14, 6v11` ;
+   - aligne les 4 capitaines du `tournoi-interclasse` (en préservant `assigned_user_id`) : **Baptiste (MJ)** `[1,7,12,14]`, **Kylian (Illisio)** `[2,5,11,16]`, **Elliot (Kayn)** `[3,8,10,13]`, **Paul (Lios)** `[4,6,9,15]` ;
+   - ré-aligne les matchs Round 1 déjà seedés sans toucher aux tours suivants ni aux données joueurs.
+2. **Mode MJ « Voir en tant que… »** (connecté à Supabase en tant qu'`ADMIN`, menu œil dans la barre de navigation PC/mobile) :
+   - simule exactement la vue d'un **Visiteur** ou de n'importe quel compte `USER` (`Illisio`, `Kayn`, `Lios`, etc.) sans déconnecter la vraie session MJ ;
+   - stocke la cible uniquement en `sessionStorage` et bloque toute écriture en base (**lecture seule** garantie côté `dataService.ts` et dans l'UI) ;
+   - applique strictement les filtres équivalents aux politiques RLS sur tous les modules (Classement, Stèle, Glossaire/Organisations/Relations, Codex/Bingo Book, Tournois, Fiches de personnages, Portraits).
+3. **Bingo Book discret** : les badges/mentions « Bingo Book » ont été retirés de l'interface joueur (`AuthModal`, `Navbar`, `HomePage`, `playerAccounts`) et ne subsistent que sous forme de pastille discrète `BB` dans le menu MJ « Voir en tant que… ».
+
 ---
 
 ## 6. Déploiement gratuit sur GitHub Pages

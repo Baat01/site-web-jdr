@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { BookOpen, Eye, Loader2, Shield, Sparkles, User, UserPlus } from 'lucide-react';
+import { Eye, Loader2, Shield, Sparkles, User, UserPlus } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { PLAYER_ACCOUNTS, type PlayerAccountConfig } from '../../lib/playerAccounts';
 import { OrvModal } from '../orv/OrvModal';
@@ -153,12 +153,6 @@ export function AuthModal({ open, onClose }: AuthModalProps) {
                           <span className="font-display text-base font-bold text-white">
                             {acc.username}
                           </span>
-                          {acc.canEditBingoBook && (
-                            <span className="inline-flex items-center gap-1 rounded border border-emerald-400/45 bg-emerald-500/15 px-1.5 py-0.5 font-mono text-[10px] uppercase text-emerald-200">
-                              <BookOpen className="h-2.5 w-2.5" />
-                              Bingo Book
-                            </span>
-                          )}
                         </div>
                         <div className="truncate font-mono text-[11px] text-slate-400">
                           {acc.subtitle}

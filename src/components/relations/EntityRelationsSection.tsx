@@ -145,8 +145,8 @@ export function EntityRelationsSection({
   onRefresh,
   onNavigateDone,
 }: EntityRelationsSectionProps) {
-  const { isAuthenticated, isAdmin, user, profile } = useAuth();
-  const currentUserId = profile?.id ?? user?.id ?? null;
+  const { isAuthenticated, isAdmin, isViewingAs, effectiveUserId } = useAuth();
+  const currentUserId = effectiveUserId;
   const navigate = useNavigate();
   const [modalOpen, setModalOpen] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -185,7 +185,7 @@ export function EntityRelationsSection({
   const handlePublish = async (rel: EntityRelation) => {
     setBusyId(rel.id);
     try {
-      await publishRelationToPlayers(rel, user?.id);
+      await publishRelationToPlayers(rel, currentUserId ?? undefined);
       onRefresh();
     } finally {
       setBusyId(null);
@@ -222,7 +222,7 @@ export function EntityRelationsSection({
           >
             Voir sur le Graphe →
           </button>
-          {isAuthenticated && (
+          {isAuthenticated && !isViewingAs && (
             <button
               type="button"
               onClick={() => setModalOpen(true)}
@@ -245,11 +245,12 @@ export function EntityRelationsSection({
             if (!other) return null;
             const color = RELATION_COLORS[relation.relation_type] || '#38bdf8';
             const canDelete =
-              isAdmin ||
-              (relation.visibility !== 'gm_only' &&
-                isAuthenticated &&
-                currentUserId !== null &&
-                relation.created_by === currentUserId);
+              !isViewingAs &&
+              (isAdmin ||
+                (relation.visibility !== 'gm_only' &&
+                  isAuthenticated &&
+                  currentUserId !== null &&
+                  relation.created_by === currentUserId));
 
             return (
               <div

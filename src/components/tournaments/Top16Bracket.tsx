@@ -41,12 +41,12 @@ const ROUND_LABELS: Record<number, { title: string; format: string }> = {
 const ROUND1_SEED_LABELS: Record<number, [number, number]> = {
   1: [1, 16],
   2: [8, 9],
-  3: [5, 12],
-  4: [4, 13],
-  5: [6, 11],
-  6: [3, 14],
-  7: [7, 10],
-  8: [2, 15],
+  3: [4, 13],
+  4: [5, 12],
+  5: [2, 15],
+  6: [7, 10],
+  7: [3, 14],
+  8: [6, 11],
 };
 
 export function Top16Bracket({
@@ -58,7 +58,7 @@ export function Top16Bracket({
   onSelectParticipant,
   onRefresh,
 }: Top16BracketProps) {
-  const { isAdmin, user } = useAuth();
+  const { isAdmin, isViewingAs, effectiveUserId } = useAuth();
   const [busyId, setBusyId] = useState<string | null>(null);
   const [resetting, setResetting] = useState(false);
   const [showSlotConfig, setShowSlotConfig] = useState(false);
@@ -94,8 +94,9 @@ export function Top16Bracket({
   }, [sortedSlots, undraftedPool.length, pickedCount, adminForcedSlot]);
 
   const canUserPick =
+    !isViewingAs &&
     activeTurnSlot !== null &&
-    (isAdmin || (user?.id && activeTurnSlot.assigned_user_id === user.id));
+    (isAdmin || (effectiveUserId !== null && activeTurnSlot.assigned_user_id === effectiveUserId));
 
   const handleDraftPick = async (participant: TournamentParticipant) => {
     if (!activeTurnSlot || !canUserPick) return;

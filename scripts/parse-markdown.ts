@@ -2551,7 +2551,7 @@ export function buildTournamentsSeedData(students: ParsedStudent[]): ParsedTourn
       is_interactive: true,
       display_order: 3,
       gm_secret_notes:
-        "Ordre de draft prévu dans les notes : MJ > Elliot > Kylian > Paul. Chacun choisit 3 élèves supplémentaires (4 slots par capitaine).",
+        "Ordre de draft officiel (Challonge) : Baptiste (MJ) > Kylian (Illisio) > Elliot (Kayn) > Paul (Lios). Chacun choisit 4 élèves (seeds [1,7,12,14], [2,5,11,16], [3,8,10,13], [4,6,9,15]).",
       stages: [
         {
           stage_order: 0,
@@ -2613,7 +2613,7 @@ export function buildTournamentsSeedData(students: ParsedStudent[]): ParsedTourn
           description:
             'Les 4 capitaines draftent tour à tour les 16 finalistes. Chaque pick place automatiquement le combattant à son seed exact dans l’arbre à élimination directe.',
           rules_markdown:
-            '- **Format :** Arbre Top 16 à élimination directe (**Single Elimination**).\n- **Tous les matchs en Bo3**, **Grande Finale en Bo5**.\n- **Draft :** 4 capitaines (4 picks chacun), placement automatique selon l’ordre des seeds (`1v16, 8v9, 5v12, 4v13, 6v11, 3v14, 7v10, 2v15`).',
+            '- **Format :** Arbre Top 16 à élimination directe (**Single Elimination**).\n- **Tous les matchs en Bo3**, **Grande Finale en Bo5**.\n- **Draft :** 4 capitaines (4 picks chacun), placement automatique selon l’ordre exact des seeds (`1v16, 8v9, 4v13, 5v12, 2v15, 7v10, 3v14, 6v11`).',
           target_eliminations: null,
           target_repicks: null,
           is_visible_to_players: false,
@@ -2621,10 +2621,10 @@ export function buildTournamentsSeedData(students: ParsedStudent[]): ParsedTourn
       ],
       participants: interclasseParticipants,
       draftSlots: [
-        { slot_number: 1, slot_name: 'MJ', slot_color: '#fbbf24', pick_order: 1, seed_positions: [1, 8, 9, 16] },
-        { slot_number: 2, slot_name: 'Elliot', slot_color: '#00d2ff', pick_order: 2, seed_positions: [2, 7, 10, 15] },
-        { slot_number: 3, slot_name: 'Kylian', slot_color: '#a78bfa', pick_order: 3, seed_positions: [3, 6, 11, 14] },
-        { slot_number: 4, slot_name: 'Paul', slot_color: '#34d399', pick_order: 4, seed_positions: [4, 5, 12, 13] },
+        { slot_number: 1, slot_name: 'Baptiste (MJ)', slot_color: '#fbbf24', pick_order: 1, seed_positions: [1, 7, 12, 14] },
+        { slot_number: 2, slot_name: 'Kylian (Illisio)', slot_color: '#a78bfa', pick_order: 2, seed_positions: [2, 5, 11, 16] },
+        { slot_number: 3, slot_name: 'Elliot (Kayn)', slot_color: '#00d2ff', pick_order: 3, seed_positions: [3, 8, 10, 13] },
+        { slot_number: 4, slot_name: 'Paul (Lios)', slot_color: '#34d399', pick_order: 4, seed_positions: [4, 6, 9, 15] },
       ],
     },
     {

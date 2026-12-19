@@ -64,15 +64,16 @@ export function CodexPage() {
     isAdmin,
     canEditBingoBook,
     isPreviewMode,
+    isViewingAs,
     role,
-    user,
     profile,
+    effectiveUserId,
     setPreviewRole,
     refreshProfile,
   } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
 
-  const currentUserId = user?.id || profile?.id || null;
+  const currentUserId = effectiveUserId;
 
   const [books, setBooks] = useState<BingoBook[]>([]);
   const [entries, setEntries] = useState<CodexEntry[]>([]);
@@ -237,10 +238,12 @@ export function CodexPage() {
   ]);
 
   const canManageBook = (book: BingoBook | null) =>
+    !isViewingAs &&
     Boolean(book && (isAdmin || (canEditBingoBook && currentUserId && book.owner_id === currentUserId)));
 
   const canModifyEntry = (entry: CodexEntry) =>
-    isAdmin || (canEditBingoBook && Boolean(currentUserId && entry.author_id === currentUserId));
+    !isViewingAs &&
+    (isAdmin || (canEditBingoBook && Boolean(currentUserId && entry.author_id === currentUserId)));
 
   const openCreateBook = () => {
     setEditingBook(null);
@@ -304,6 +307,13 @@ export function CodexPage() {
 
   const handleRedeemToken = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isViewingAs) {
+      setTokenFeedback({
+        ok: false,
+        text: 'Lecture seule en mode aperçu MJ — validation du code désactivée.',
+      });
+      return;
+    }
     setTokenBusy(true);
     setTokenFeedback(null);
     try {
@@ -422,46 +432,52 @@ export function CodexPage() {
             </div>
 
             {canEditBingoBook ? (
-              <span className="inline-flex items-center gap-1.5 font-mono text-xs text-emerald-300">
-                <Sparkles className="h-3.5 w-3.5" />
-                Token actif — Carnet personnel débloqué
+              <span className="inline-flex items-center gap-1.5 font-mono text-xs text-slate-400">
+                <Sparkles className="h-3.5 w-3.5 text-orv-cyan" />
+                {isViewingAs ? 'Lecture seule en mode aperçu MJ' : 'Carnet personnel disponible'}
               </span>
             ) : (
-              <span className="font-mono text-xs text-amber-300">
-                Lecture seule · Token MJ requis pour créer votre carnet
+              <span className="font-mono text-xs text-slate-400">
+                {isViewingAs ? 'Lecture seule en mode aperçu MJ' : 'Lecture seule'}
               </span>
             )}
           </div>
         )}
       </OrvWindow>
 
-      {/* Déblocage par token si connecté sans permission Bingo Book */}
+      {/* Déblocage par code d'accès si connecté sans carnet */}
       {isAuthenticated && !canEditBingoBook && (
         <OrvWindow
-          title="Débloquer mon Bingo Book personnel"
-          subtitle="Entrer un token Bingo Book du MJ"
-          variant="gold"
+          title="Activer mon Bingo Book personnel"
+          subtitle="Code d'accès délivré par le MJ"
+          variant="cyan"
         >
           <form
             onSubmit={handleRedeemToken}
             className="flex flex-col gap-3 sm:flex-row sm:items-center"
           >
             <div className="flex flex-1 items-center gap-2">
-              <KeyRound className="h-5 w-5 shrink-0 text-amber-300" />
+              <KeyRound className="h-5 w-5 shrink-0 text-orv-cyan" />
               <input
                 type="text"
+                disabled={isViewingAs}
                 value={tokenInput}
                 onChange={(e) => setTokenInput(e.target.value.toUpperCase())}
                 placeholder={
                   isPreviewMode
                     ? 'Code démo : ORV-BINGO-DEMO'
-                    : 'Entrer un code d’accès du MJ (ex: ORV-BINGO-XXXXXX)'
+                    : 'Entrer un code d’accès du MJ'
                 }
-                className="orv-input font-mono uppercase"
+                className="orv-input font-mono uppercase disabled:opacity-50"
               />
             </div>
-            <button type="submit" disabled={tokenBusy} className="orv-btn-primary shrink-0">
-              {tokenBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Valider le token'}
+            <button
+              type="submit"
+              disabled={tokenBusy || isViewingAs}
+              title={isViewingAs ? 'Lecture seule en mode aperçu MJ' : undefined}
+              className="orv-btn-primary shrink-0 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {tokenBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Valider'}
             </button>
           </form>
 
@@ -497,10 +513,10 @@ export function CodexPage() {
                 <div className="flex flex-col items-start gap-3 text-sm text-slate-300 sm:flex-row sm:items-center sm:justify-between">
                   <p>
                     {scope === 'mine'
-                      ? 'Vous disposez d’un token Bingo Book ! Créez maintenant votre carnet personnel pour consigner vos renseignements.'
+                      ? 'Créez votre carnet personnel pour consigner vos renseignements.'
                       : 'Aucun joueur n’a encore partagé de Bingo Book avec le groupe.'}
                   </p>
-                  {scope === 'mine' && canEditBingoBook && (
+                  {scope === 'mine' && canEditBingoBook && !isViewingAs && (
                     <button
                       type="button"
                       onClick={openCreateBook}

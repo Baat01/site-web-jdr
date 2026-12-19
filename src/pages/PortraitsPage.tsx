@@ -1,4 +1,5 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import {
   Crown,
@@ -79,8 +80,8 @@ const KIND_LABELS: Record<PortraitSourceKind, { label: string; className: string
 const ZOOM_LEVELS = [1, 1.5, 2] as const;
 
 export function PortraitsPage() {
-  const { isAdmin, isPreviewMode, profile, user } = useAuth();
-  const currentUserId = profile?.id ?? user?.id ?? null;
+  const { isAuthenticated, isAdmin, isPreviewMode, effectiveUserId } = useAuth();
+  const currentUserId = effectiveUserId;
   const inputRef = useRef<HTMLInputElement>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
@@ -92,6 +93,12 @@ export function PortraitsPage() {
 
   const [query, setQuery] = useState('');
   const [dropdownOpen, setDropdownOpen] = useState(false);
+  const [highlightedIdx, setHighlightedIdx] = useState(-1);
+  const [dropdownRect, setDropdownRect] = useState<{
+    top: number;
+    left: number;
+    width: number;
+  } | null>(null);
   const [searchingExact, setSearchingExact] = useState(false);
   const [selected, setSelected] = useState<PortraitCandidate | null>(null);
   const [notFoundQuery, setNotFoundQuery] = useState<string | null>(null);
@@ -111,11 +118,11 @@ export function PortraitsPage() {
       Promise<Top10Power[]>,
       Promise<PortraitRegistryEntry[]>,
     ] = [
-      fetchStudents(),
-      fetchNpcs(isAdmin, currentUserId),
-      fetchTop10Powers(),
-      isAdmin ? fetchPortraitRegistry().catch(() => []) : Promise.resolve([]),
-    ];
+        fetchStudents(),
+        fetchNpcs(isAdmin, currentUserId),
+        fetchTop10Powers(),
+        isAdmin ? fetchPortraitRegistry().catch(() => []) : Promise.resolve([]),
+      ];
 
     Promise.all(tasks)
       .then(([stuList, npcList, top10List, regList]) => {
@@ -222,6 +229,33 @@ export function PortraitsPage() {
       .slice(0, 12);
   }, [candidates, query, isAdmin]);
 
+  const syncDropdownRect = useCallback(() => {
+    const el = inputRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    setDropdownRect({
+      top: rect.bottom + 6,
+      left: rect.left,
+      width: rect.width,
+    });
+  }, []);
+
+  useEffect(() => {
+    if (!dropdownOpen) return;
+    syncDropdownRect();
+    const handleReposition = () => syncDropdownRect();
+    window.addEventListener('scroll', handleReposition, true);
+    window.addEventListener('resize', handleReposition);
+    return () => {
+      window.removeEventListener('scroll', handleReposition, true);
+      window.removeEventListener('resize', handleReposition);
+    };
+  }, [dropdownOpen, syncDropdownRect]);
+
+  useEffect(() => {
+    setHighlightedIdx(-1);
+  }, [query, dropdownOpen]);
+
   // Fermer la liste déroulante au clic extérieur
   useEffect(() => {
     const onPointerDown = (e: MouseEvent) => {
@@ -284,6 +318,13 @@ export function PortraitsPage() {
     }
 
     // 2. Appel RPC anti-spoiler lookup_character_portrait(nom) sur correspondance exacte
+    // (réservé aux utilisateurs connectés : un visiteur ne peut consulter que les personnages publics visibles)
+    if (!isAuthenticated) {
+      setSelected(null);
+      setNotFoundQuery(raw);
+      return;
+    }
+
     setSearchingExact(true);
     try {
       const foundUrl = await lookupCharacterPortrait(raw);
@@ -348,11 +389,10 @@ export function PortraitsPage() {
               )}
             </p>
             <div
-              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 font-mono text-[11px] ${
-                isAdmin
-                  ? 'border-amber-400/50 bg-amber-500/10 text-amber-200'
-                  : 'border-sky-400/35 bg-sky-500/10 text-sky-200'
-              }`}
+              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 font-mono text-[11px] ${isAdmin
+                ? 'border-amber-400/50 bg-amber-500/10 text-amber-200'
+                : 'border-sky-400/35 bg-sky-500/10 text-sky-200'
+                }`}
             >
               {isAdmin ? (
                 <>
@@ -386,11 +426,40 @@ export function PortraitsPage() {
                 ref={inputRef}
                 type="text"
                 value={query}
-                onFocus={() => setDropdownOpen(true)}
+                onFocus={() => {
+                  syncDropdownRect();
+                  setDropdownOpen(true);
+                }}
                 onChange={(e) => {
                   setQuery(e.target.value);
+                  syncDropdownRect();
                   setDropdownOpen(true);
                   setNotFoundQuery(null);
+                }}
+                onKeyDown={(e) => {
+                  if (!dropdownOpen && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
+                    syncDropdownRect();
+                    setDropdownOpen(true);
+                    return;
+                  }
+                  if (e.key === 'ArrowDown') {
+                    e.preventDefault();
+                    if (suggestions.length > 0) {
+                      setHighlightedIdx((prev) => (prev + 1) % suggestions.length);
+                    }
+                  } else if (e.key === 'ArrowUp') {
+                    e.preventDefault();
+                    if (suggestions.length > 0) {
+                      setHighlightedIdx((prev) =>
+                        prev <= 0 ? suggestions.length - 1 : prev - 1,
+                      );
+                    }
+                  } else if (e.key === 'Enter' && dropdownOpen && highlightedIdx >= 0 && suggestions[highlightedIdx]) {
+                    e.preventDefault();
+                    selectCandidate(suggestions[highlightedIdx]);
+                  } else if (e.key === 'Escape') {
+                    setDropdownOpen(false);
+                  }
                 }}
                 placeholder={
                   isAdmin
@@ -412,55 +481,78 @@ export function PortraitsPage() {
                 </button>
               )}
 
-              {/* Menu déroulant autocomplete */}
-              {dropdownOpen && !loading && suggestions.length > 0 && (
-                <div
-                  ref={dropdownRef}
-                  className="absolute left-0 right-0 top-[calc(100%+6px)] z-30 max-h-80 overflow-y-auto rounded-lg border border-orv-cyan/40 bg-[#050b1c]/98 p-1.5 shadow-[0_12px_36px_rgba(0,0,0,0.65)] backdrop-blur-md"
-                >
-                  <div className="px-2.5 py-1 font-mono text-[10px] uppercase tracking-wider text-slate-500">
-                    {query.trim() ? 'Suggestions correspondantes' : 'Suggestions rapides'} ({suggestions.length})
-                  </div>
-                  {suggestions.map((item) => {
-                    const badge = KIND_LABELS[item.kind];
-                    return (
-                      <button
-                        key={item.key}
-                        type="button"
-                        onClick={() => selectCandidate(item)}
-                        className="flex min-h-[48px] w-full items-center gap-3 rounded-md px-2.5 py-1.5 text-left transition hover:bg-sky-500/15"
-                      >
-                        <div className="h-9 w-9 shrink-0 overflow-hidden rounded border border-sky-400/25 bg-slate-900/90">
-                          <PortraitImage
-                            src={item.imageUrl}
-                            alt={item.displayName}
-                            className={`h-full w-full object-cover object-top ${item.isSilhouette ? 'opacity-80 brightness-75' : ''}`}
-                            iconClassName="h-4 w-4"
-                          />
-                        </div>
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-center gap-1.5">
-                            <span className="truncate font-display text-sm font-semibold text-white">
-                              {item.displayName}
-                            </span>
-                            {item.isHidden && isAdmin && (
-                              <EyeOff className="h-3.5 w-3.5 shrink-0 text-amber-300/80" />
-                            )}
-                          </div>
-                          <div className="truncate font-mono text-[11px] text-slate-400">
-                            {item.subtitle}
-                          </div>
-                        </div>
-                        <span
-                          className={`shrink-0 rounded border px-1.5 py-0.5 font-mono text-[10px] uppercase ${badge.className}`}
+              {/* Menu déroulant autocomplete rendu en portail pour éviter tout problème de z-index / overflow */}
+              {dropdownOpen &&
+                !loading &&
+                suggestions.length > 0 &&
+                dropdownRect &&
+                typeof document !== 'undefined' &&
+                createPortal(
+                  <div
+                    ref={dropdownRef}
+                    role="listbox"
+                    style={{
+                      position: 'fixed',
+                      top: `${dropdownRect.top}px`,
+                      left: `${dropdownRect.left}px`,
+                      width: `${dropdownRect.width}px`,
+                      zIndex: 9999,
+                    }}
+                    className="max-h-72 overflow-y-auto rounded-lg border border-orv-cyan/40 bg-[#050b1c]/98 p-1.5 shadow-[0_16px_44px_rgba(0,0,0,0.8)] backdrop-blur-md"
+                  >
+                    <div className="px-2.5 py-1 font-mono text-[10px] uppercase tracking-wider text-slate-500">
+                      {query.trim() ? 'Suggestions correspondantes' : 'Suggestions rapides'} ({suggestions.length})
+                    </div>
+                    {suggestions.map((item, idx) => {
+                      const badge = KIND_LABELS[item.kind];
+                      const active = idx === highlightedIdx;
+                      return (
+                        <button
+                          key={item.key}
+                          type="button"
+                          role="option"
+                          aria-selected={active}
+                          onMouseEnter={() => setHighlightedIdx(idx)}
+                          onMouseDown={(e) => {
+                            e.preventDefault();
+                            selectCandidate(item);
+                          }}
+                          className={`flex min-h-[48px] w-full items-center gap-3 rounded-md px-2.5 py-1.5 text-left transition ${
+                            active ? 'bg-orv-cyan/20' : 'hover:bg-sky-500/15'
+                          }`}
                         >
-                          {badge.label}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
+                          <div className="h-9 w-9 shrink-0 overflow-hidden rounded border border-sky-400/25 bg-slate-900/90">
+                            <PortraitImage
+                              src={item.imageUrl}
+                              alt={item.displayName}
+                              className={`h-full w-full object-cover object-top ${item.isSilhouette ? 'opacity-80 brightness-75' : ''}`}
+                              iconClassName="h-4 w-4"
+                            />
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center gap-1.5">
+                              <span className="truncate font-display text-sm font-semibold text-white">
+                                {item.displayName}
+                              </span>
+                              {item.isHidden && isAdmin && (
+                                <EyeOff className="h-3.5 w-3.5 shrink-0 text-amber-300/80" />
+                              )}
+                            </div>
+                            <div className="truncate font-mono text-[11px] text-slate-400">
+                              {item.subtitle}
+                            </div>
+                          </div>
+                          <span
+                            className={`shrink-0 rounded border px-1.5 py-0.5 font-mono text-[10px] uppercase ${badge.className}`}
+                          >
+                            {badge.label}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>,
+                  document.body,
+                )}
             </div>
 
             <button
@@ -671,16 +763,15 @@ export function PortraitsPage() {
                 zoom === 1
                   ? undefined
                   : {
-                      width: `${zoom * 100}%`,
-                      maxWidth: 'none',
-                      maxHeight: 'none',
-                    }
+                    width: `${zoom * 100}%`,
+                    maxWidth: 'none',
+                    maxHeight: 'none',
+                  }
               }
-              className={`rounded-lg object-contain transition-all duration-200 ${
-                zoom === 1
-                  ? 'max-h-[calc(100dvh-5.5rem)] max-w-full cursor-zoom-in'
-                  : 'h-auto cursor-zoom-out'
-              }`}
+              className={`rounded-lg object-contain transition-all duration-200 ${zoom === 1
+                ? 'max-h-[calc(100dvh-5.5rem)] max-w-full cursor-zoom-in'
+                : 'h-auto cursor-zoom-out'
+                }`}
             />
           </div>
         </div>

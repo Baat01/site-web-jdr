@@ -28,8 +28,8 @@ import type {
 } from '../types/database';
 
 export function StelePage() {
-  const { isAdmin, role, user, profile, isPreviewMode } = useAuth();
-  const currentUserId = profile?.id ?? user?.id ?? null;
+  const { isAdmin, role, effectiveUserId, isPreviewMode } = useAuth();
+  const currentUserId = effectiveUserId;
   const [searchParams, setSearchParams] = useSearchParams();
 
   const [powers, setPowers] = useState<Top10Power[]>([]);
@@ -106,7 +106,7 @@ export function StelePage() {
     if (!isAdmin) return;
     setTogglingRank(power.rank);
     try {
-      const updated = await toggleTop10Reveal(power.rank, !power.is_revealed, user?.id);
+      const updated = await toggleTop10Reveal(power.rank, !power.is_revealed, currentUserId ?? undefined);
       setPowers((prev) => prev.map((p) => (p.rank === updated.rank ? updated : p)));
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Impossible de modifier le statut.');
@@ -198,18 +198,16 @@ export function StelePage() {
                       onFocus={() => setHoveredRank(power.rank)}
                       onClick={() => setSelectedPower(power)}
                       title={`#${power.rank} ${power.title}`}
-                      className={`group relative flex items-center justify-end pr-2 transition ${
-                        isActive
-                          ? 'bg-orv-cyan/15 ring-1 ring-inset ring-orv-cyan/70'
-                          : 'hover:bg-white/5'
-                      }`}
+                      className={`group relative flex items-center justify-end pr-2 transition ${isActive
+                        ? 'bg-orv-cyan/15 ring-1 ring-inset ring-orv-cyan/70'
+                        : 'hover:bg-white/5'
+                        }`}
                     >
                       <span
-                        className={`rounded px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase opacity-0 transition group-hover:opacity-100 ${
-                          power.is_revealed
-                            ? 'bg-amber-500/85 text-slate-950'
-                            : 'bg-sky-950/90 text-cyan-200 ring-1 ring-orv-cyan/50'
-                        }`}
+                        className={`rounded px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase opacity-0 transition group-hover:opacity-100 ${power.is_revealed
+                          ? 'bg-amber-500/85 text-slate-950'
+                          : 'bg-sky-950/90 text-cyan-200 ring-1 ring-orv-cyan/50'
+                          }`}
                       >
                         {power.is_revealed ? power.name : 'Voilée'}
                       </span>
@@ -224,9 +222,8 @@ export function StelePage() {
                     <img
                       src={resolveAssetUrl(activePreview.logo_path)}
                       alt=""
-                      className={`h-8 w-8 object-contain ${
-                        activePreview.is_revealed ? 'orv-logo-glow-gold' : 'orv-logo-glow'
-                      }`}
+                      className={`h-8 w-8 object-contain ${activePreview.is_revealed ? 'orv-logo-glow-gold' : 'orv-logo-glow'
+                        }`}
                     />
                     <div>
                       <div className="font-stele text-xs font-bold uppercase tracking-wider text-white">
@@ -254,13 +251,11 @@ export function StelePage() {
                 <div
                   key={power.rank}
                   onMouseEnter={() => setHoveredRank(power.rank)}
-                  className={`orv-window flex flex-wrap items-center justify-between gap-3 rounded-lg p-3.5 transition duration-200 ${
-                    power.is_revealed ? 'orv-window-gold' : ''
-                  } ${
-                    isHighlighted
+                  className={`orv-window flex flex-wrap items-center justify-between gap-3 rounded-lg p-3.5 transition duration-200 ${power.is_revealed ? 'orv-window-gold' : ''
+                    } ${isHighlighted
                       ? 'border-orv-cyan/80 bg-sky-500/10'
                       : 'hover:border-sky-400/55'
-                  }`}
+                    }`}
                 >
                   <button
                     type="button"
@@ -268,11 +263,10 @@ export function StelePage() {
                     className="flex min-w-0 flex-1 items-center gap-3.5 text-left"
                   >
                     <div
-                      className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-md border font-stele text-lg font-bold ${
-                        power.is_revealed
-                          ? 'border-amber-400/70 bg-amber-500/15 text-amber-200 shadow-[0_0_12px_rgba(251,191,36,0.25)]'
-                          : 'border-sky-400/35 bg-[#040a1a] text-orv-cyan'
-                      }`}
+                      className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-md border font-stele text-lg font-bold ${power.is_revealed
+                        ? 'border-amber-400/70 bg-amber-500/15 text-amber-200 shadow-[0_0_12px_rgba(251,191,36,0.25)]'
+                        : 'border-sky-400/35 bg-[#040a1a] text-orv-cyan'
+                        }`}
                     >
                       {power.rank}
                     </div>
@@ -281,9 +275,8 @@ export function StelePage() {
                       <img
                         src={resolveAssetUrl(power.logo_path)}
                         alt={`Logo ${power.title}`}
-                        className={`h-full w-full object-contain ${
-                          power.is_revealed ? 'orv-logo-glow-gold' : 'orv-logo-glow'
-                        }`}
+                        className={`h-full w-full object-contain ${power.is_revealed ? 'orv-logo-glow-gold' : 'orv-logo-glow'
+                          }`}
                       />
                     </div>
 
@@ -328,11 +321,10 @@ export function StelePage() {
                       type="button"
                       disabled={togglingRank === power.rank}
                       onClick={() => handleQuickToggle(power)}
-                      className={`shrink-0 rounded-md border px-3 py-1.5 font-display text-xs font-semibold tracking-wider transition ${
-                        power.is_revealed
-                          ? 'border-amber-400/60 bg-amber-500/20 text-amber-100 hover:bg-amber-500/30'
-                          : 'border-orv-cyan/60 bg-orv-cyan/15 text-cyan-100 hover:bg-orv-cyan/25'
-                      }`}
+                      className={`shrink-0 rounded-md border px-3 py-1.5 font-display text-xs font-semibold tracking-wider transition ${power.is_revealed
+                        ? 'border-amber-400/60 bg-amber-500/20 text-amber-100 hover:bg-amber-500/30'
+                        : 'border-orv-cyan/60 bg-orv-cyan/15 text-cyan-100 hover:bg-orv-cyan/25'
+                        }`}
                     >
                       {togglingRank === power.rank ? (
                         <Loader2 className="h-3.5 w-3.5 animate-spin" />

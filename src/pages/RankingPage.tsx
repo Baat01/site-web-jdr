@@ -41,8 +41,8 @@ type ScopeMode = 'top100' | 'all' | 'unranked';
 type DeityFilter = 'all' | 'unknown' | 'known' | 'confirmed' | 'Majeur' | 'Mineur' | 'Aucun';
 
 export function RankingPage() {
-  const { isAuthenticated, isAdmin, role, profile, user } = useAuth();
-  const currentUserId = profile?.id ?? user?.id ?? null;
+  const { isAuthenticated, isAdmin, isViewingAs, role, effectiveUserId } = useAuth();
+  const currentUserId = effectiveUserId;
   const [searchParams, setSearchParams] = useSearchParams();
 
   const [students, setStudents] = useState<Student[]>([]);
@@ -284,7 +284,7 @@ export function RankingPage() {
         title="Classement de l’Académie"
         subtitle="Shining Diamond · Top 1 à 100"
         headerRight={
-          isAuthenticated && (
+          isAuthenticated && !isViewingAs && (
             <button
               type="button"
               onClick={() => openCreateStudent(null)}

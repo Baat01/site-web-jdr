@@ -50,7 +50,7 @@ export function CodexModal({
   onClose,
   onSaved,
 }: CodexModalProps) {
-  const { user, profile } = useAuth();
+  const { effectiveUserId, profile } = useAuth();
   const [title, setTitle] = useState('');
   const [category, setCategory] = useState<CodexCategory>('bingo_book');
   const [content, setContent] = useState('');
@@ -122,7 +122,7 @@ export function CodexModal({
           power_rank: powerRank ? parseInt(powerRank, 10) : null,
           image_url: imageUrl,
         },
-        user?.id || profile?.id || 'preview-illisio',
+        effectiveUserId || 'preview-illisio',
         profile?.username,
       );
 

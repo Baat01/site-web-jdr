@@ -375,6 +375,23 @@ export function NativeBracket({
                           ? slotMap.get(p.drafted_by_slot)
                           : undefined;
 
+                      const expectedSlotInfo =
+                        !p && fallbackSeed !== null && !isForfeitSide && slots.length > 0
+                          ? (() => {
+                              const owner = slots.find((sl) =>
+                                (sl.seed_positions || []).includes(fallbackSeed),
+                              );
+                              if (!owner) return null;
+                              const pickIdx = owner.seed_positions.indexOf(fallbackSeed);
+                              const shortName = owner.slot_name.replace(/\s*\(.*?\)\s*/g, '').trim() || owner.slot_name;
+                              return {
+                                color: owner.slot_color,
+                                label: `${shortName} ${pickIdx >= 0 ? pickIdx + 1 : ''}`.trim(),
+                                fullTitle: `${owner.slot_name} — Pick #${pickIdx + 1} (Seed #${fallbackSeed})`,
+                              };
+                            })()
+                          : null;
+
                       const canOpenProfile = Boolean(
                         p && onSelectParticipant && (p.student_id || p.npc_id || !/^rael\s+leukos$/i.test(p.display_name.trim())),
                       );
@@ -422,13 +439,26 @@ export function NativeBracket({
                                 className={`truncate font-display text-xs font-bold leading-tight ${
                                   isForfeitSide ? 'line-through' : ''
                                 }`}
+                                style={
+                                  expectedSlotInfo
+                                    ? { color: expectedSlotInfo.color }
+                                    : undefined
+                                }
+                                title={expectedSlotInfo?.fullTitle}
                               >
                                 {p
                                   ? p.display_name
                                   : isForfeitSide
                                     ? 'Aucun adversaire (Forfait)'
-                                    : 'En attente'}
+                                    : expectedSlotInfo
+                                      ? expectedSlotInfo.label
+                                      : 'En attente'}
                               </div>
+                              {expectedSlotInfo && !p && (
+                                <div className="truncate font-mono text-[9px] text-slate-500">
+                                  Seed #{fallbackSeed}
+                                </div>
+                              )}
                               {p && (p.school_class || p.rank !== null) && (
                                 <div className="truncate font-mono text-[9px] text-slate-400">
                                   {p.school_class || ''}
@@ -439,6 +469,13 @@ export function NativeBracket({
                             </div>
                           </button>
 
+                          {expectedSlotInfo && !p && (
+                            <span
+                              className="h-2 w-2 shrink-0 rounded-full opacity-80"
+                              title={expectedSlotInfo.fullTitle}
+                              style={{ backgroundColor: expectedSlotInfo.color }}
+                            />
+                          )}
                           {slotInfo && (
                             <span
                               className="h-2 w-2 shrink-0 rounded-full"

@@ -58,7 +58,7 @@ export function RelationModal({
   onClose,
   onSaved,
 }: RelationModalProps) {
-  const { isAdmin, user, profile } = useAuth();
+  const { isAdmin, effectiveUserId } = useAuth();
   const [sourceKey, setSourceKey] = useState('');
   const [targetKey, setTargetKey] = useState('');
   const [relationType, setRelationType] = useState<RelationType>('Allié');
@@ -139,7 +139,7 @@ export function RelationModal({
           is_bidirectional: isBidirectional,
           visibility: isAdmin ? visibility : visibility === 'private' ? 'private' : 'public',
         },
-        profile?.id ?? user?.id,
+        effectiveUserId ?? undefined,
         isAdmin,
       );
       onSaved(saved);

@@ -27,8 +27,8 @@ import {
 } from '../data/dataService';
 
 export function HomePage() {
-  const { role, isAdmin, canEditBingoBook, isPreviewMode, profile, user } = useAuth();
-  const currentUserId = profile?.id ?? user?.id ?? null;
+  const { role, isAdmin, isPreviewMode, profile, effectiveUserId } = useAuth();
+  const currentUserId = effectiveUserId ?? profile?.id ?? null;
   const [counts, setCounts] = useState({
     studentsTotal: 0,
     studentsTop100: 0,
@@ -156,13 +156,7 @@ export function HomePage() {
                 ) : (
                   <>
                     <Eye className="h-4 w-4 text-sky-300" />
-                    <span>
-                      {role === 'GUEST'
-                        ? 'Visiteur'
-                        : canEditBingoBook
-                          ? 'Joueur · Bingo'
-                          : 'Joueur'}
-                    </span>
+                    <span>{role === 'GUEST' ? 'Visiteur' : 'Joueur'}</span>
                   </>
                 )}
               </div>

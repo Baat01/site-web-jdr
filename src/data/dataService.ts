@@ -57,24 +57,40 @@ import {
 } from './previewData';
 
 const STORAGE_KEYS = {
-  students: 'jdr_orv_preview_students_v9',
-  top10: 'jdr_orv_preview_top10_v9',
-  bingoBooks: 'jdr_orv_preview_bingo_books_v9',
-  codex: 'jdr_orv_preview_codex_v9',
-  npcs: 'jdr_orv_preview_npcs_v9',
-  organizations: 'jdr_orv_preview_orgs_v9',
-  orgMembers: 'jdr_orv_preview_org_members_v9',
-  relations: 'jdr_orv_preview_relations_v9',
-  entityNotes: 'jdr_orv_preview_entity_notes_v9',
-  tokens: 'jdr_orv_preview_tokens_v9',
-  profiles: 'jdr_orv_preview_profiles_v9',
-  tournaments: 'jdr_orv_preview_tournaments_v9',
-  tournamentStages: 'jdr_orv_preview_t_stages_v9',
-  tournamentParticipants: 'jdr_orv_preview_t_participants_v9',
-  tournamentSlots: 'jdr_orv_preview_t_slots_v9',
-  tournamentMatches: 'jdr_orv_preview_t_matches_v9',
-  characterSheets: 'jdr_orv_preview_sheets_v9',
+  students: 'jdr_orv_preview_students_v10',
+  top10: 'jdr_orv_preview_top10_v10',
+  bingoBooks: 'jdr_orv_preview_bingo_books_v10',
+  codex: 'jdr_orv_preview_codex_v10',
+  npcs: 'jdr_orv_preview_npcs_v10',
+  organizations: 'jdr_orv_preview_orgs_v10',
+  orgMembers: 'jdr_orv_preview_org_members_v10',
+  relations: 'jdr_orv_preview_relations_v10',
+  entityNotes: 'jdr_orv_preview_entity_notes_v10',
+  tokens: 'jdr_orv_preview_tokens_v10',
+  profiles: 'jdr_orv_preview_profiles_v10',
+  tournaments: 'jdr_orv_preview_tournaments_v10',
+  tournamentStages: 'jdr_orv_preview_t_stages_v10',
+  tournamentParticipants: 'jdr_orv_preview_t_participants_v10',
+  tournamentSlots: 'jdr_orv_preview_t_slots_v10',
+  tournamentMatches: 'jdr_orv_preview_t_matches_v10',
+  characterSheets: 'jdr_orv_preview_sheets_v10',
 };
+
+let viewAsReadOnly = false;
+
+export function setViewAsReadOnly(active: boolean): void {
+  viewAsReadOnly = active;
+}
+
+export function isViewAsReadOnly(): boolean {
+  return viewAsReadOnly;
+}
+
+function assertNotViewingAs(): void {
+  if (viewAsReadOnly) {
+    throw new Error('Lecture seule en mode aperçu MJ : quittez l’aperçu pour modifier les données.');
+  }
+}
 
 function loadLocal<T>(key: string, fallback: T): T {
   try {
@@ -155,6 +171,7 @@ export async function saveStudent(
   userId?: string | null,
   isAdmin = false,
 ): Promise<Student> {
+  assertNotViewingAs();
   const confirmed = isAdmin ? Boolean(input.deity_confirmed) : false;
 
   if (!isSupabaseConfigured || !supabase) {
@@ -286,6 +303,7 @@ export async function revealStudentDeity(
   gmDeityTier: 'Majeur' | 'Mineur' | 'Aucun' | null,
   userId?: string | null,
 ): Promise<Student> {
+  assertNotViewingAs();
   if (!isSupabaseConfigured || !supabase) {
     const list = loadLocal<Student[]>(STORAGE_KEYS.students, PREVIEW_STUDENTS);
     const idx = list.findIndex((s) => s.id === studentId);
@@ -322,6 +340,7 @@ export async function resetStudentDeity(
   studentId: string,
   userId?: string | null,
 ): Promise<Student> {
+  assertNotViewingAs();
   if (!isSupabaseConfigured || !supabase) {
     const list = loadLocal<Student[]>(STORAGE_KEYS.students, PREVIEW_STUDENTS);
     const idx = list.findIndex((s) => s.id === studentId);
@@ -359,6 +378,7 @@ export async function revealStudentRace(
   raceValue: string | null,
   userId?: string | null,
 ): Promise<Student> {
+  assertNotViewingAs();
   if (!isSupabaseConfigured || !supabase) {
     const list = loadLocal<Student[]>(STORAGE_KEYS.students, PREVIEW_STUDENTS);
     const idx = list.findIndex((s) => s.id === studentId);
@@ -392,6 +412,7 @@ export async function resetStudentRace(
   studentId: string,
   userId?: string | null,
 ): Promise<Student> {
+  assertNotViewingAs();
   if (!isSupabaseConfigured || !supabase) {
     const list = loadLocal<Student[]>(STORAGE_KEYS.students, PREVIEW_STUDENTS);
     const idx = list.findIndex((s) => s.id === studentId);
@@ -422,6 +443,7 @@ export async function setStudentPublicRank(
   newRank: number | null,
   userId?: string | null,
 ): Promise<Student> {
+  assertNotViewingAs();
   if (!isSupabaseConfigured || !supabase) {
     const list = loadLocal<Student[]>(STORAGE_KEYS.students, PREVIEW_STUDENTS);
     const idx = list.findIndex((s) => s.id === studentId);
@@ -462,6 +484,7 @@ export function subscribeStudentsRealtime(onUpdate: () => void): () => void {
 }
 
 export async function fetchPortraitRegistry(): Promise<PortraitRegistryEntry[]> {
+  if (isViewAsReadOnly()) return [];
   if (!isSupabaseConfigured || !supabase) {
     return Object.entries(PREVIEW_PORTRAIT_LOOKUP).map(([normName, url]) => ({
       normalized_name: normName,
@@ -482,6 +505,7 @@ export async function fetchPortraitRegistry(): Promise<PortraitRegistryEntry[]> 
 }
 
 export async function deleteStudent(id: string): Promise<void> {
+  assertNotViewingAs();
   if (!isSupabaseConfigured || !supabase) {
     const list = loadLocal<Student[]>(STORAGE_KEYS.students, PREVIEW_STUDENTS);
     saveLocal(
@@ -496,6 +520,7 @@ export async function deleteStudent(id: string): Promise<void> {
 }
 
 export async function fetchStudentGmNotes(studentId: string): Promise<StudentGmNotes | null> {
+  if (isViewAsReadOnly()) return null;
   if (!isSupabaseConfigured || !supabase) return null;
 
   const { data, error } = await supabase
@@ -509,6 +534,7 @@ export async function fetchStudentGmNotes(studentId: string): Promise<StudentGmN
 }
 
 export async function saveStudentGmNotes(notes: StudentGmNotes): Promise<StudentGmNotes> {
+  assertNotViewingAs();
   if (!isSupabaseConfigured || !supabase) {
     throw new Error('La sauvegarde des notes secrètes MJ nécessite Supabase.');
   }
@@ -546,6 +572,7 @@ export async function toggleTop10Reveal(
   isRevealed: boolean,
   userId?: string | null,
 ): Promise<Top10Power> {
+  assertNotViewingAs();
   if (!isSupabaseConfigured || !supabase) {
     const list = loadLocal<Top10Power[]>(STORAGE_KEYS.top10, PREVIEW_TOP10);
     const idx = list.findIndex((p) => p.rank === rank);
@@ -581,6 +608,7 @@ export async function updateTop10Power(
   >,
   userId?: string | null,
 ): Promise<Top10Power> {
+  assertNotViewingAs();
   if (!isSupabaseConfigured || !supabase) {
     const list = loadLocal<Top10Power[]>(STORAGE_KEYS.top10, PREVIEW_TOP10);
     const idx = list.findIndex((p) => p.rank === rank);
@@ -607,6 +635,7 @@ export async function updateTop10Power(
 }
 
 export async function fetchTop10GmSecrets(rank: number): Promise<Top10GmSecrets | null> {
+  if (isViewAsReadOnly()) return null;
   if (!isSupabaseConfigured || !supabase) return null;
 
   const { data, error } = await supabase
@@ -677,10 +706,13 @@ export async function fetchBingoBooks(
     .order('created_at', { ascending: true });
 
   if (error) throw error;
-  return ((data ?? []) as RawBingoBookRow[]).map((row) => ({
+  const rows = ((data ?? []) as RawBingoBookRow[]).map((row) => ({
     ...row,
     owner_name: row.profiles?.username ?? 'Joueur',
   }));
+  if (isAdmin) return rows;
+  if (!currentUserId) return [];
+  return rows.filter((b) => b.is_shared || b.owner_id === currentUserId);
 }
 
 export async function saveBingoBook(
@@ -693,6 +725,7 @@ export async function saveBingoBook(
   ownerId: string,
   ownerName?: string | null,
 ): Promise<BingoBook> {
+  assertNotViewingAs();
   if (!isSupabaseConfigured || !supabase) {
     const list = loadLocal<BingoBook[]>(STORAGE_KEYS.bingoBooks, PREVIEW_BINGO_BOOKS);
     const now = new Date().toISOString();
@@ -755,6 +788,7 @@ export async function saveBingoBook(
 }
 
 export async function deleteBingoBook(id: string): Promise<void> {
+  assertNotViewingAs();
   if (!isSupabaseConfigured || !supabase) {
     const books = loadLocal<BingoBook[]>(STORAGE_KEYS.bingoBooks, PREVIEW_BINGO_BOOKS);
     saveLocal(STORAGE_KEYS.bingoBooks, books.filter((b) => b.id !== id));
@@ -814,6 +848,8 @@ export async function fetchCodexEntries(
       .sort((a, b) => b.created_at.localeCompare(a.created_at));
   }
 
+  if (viewerRole === 'GUEST') return [];
+
   const { data, error } = await supabase
     .from('codex_entries')
     .select(
@@ -821,20 +857,40 @@ export async function fetchCodexEntries(
       *,
       profiles:author_id ( username ),
       students:student_id ( name, rank ),
-      npcs:npc_id ( name )
+      npcs:npc_id ( name ),
+      bingo_books:bingo_book_id ( is_shared, owner_id )
     `,
     )
     .order('created_at', { ascending: false });
 
   if (error) throw error;
 
-  return ((data ?? []) as RawCodexRow[]).map((row) => ({
-    ...row,
-    author_name: row.profiles?.username ?? 'Anonyme',
-    student_name: row.students?.name ?? null,
-    student_rank: row.students?.rank ?? null,
-    npc_name: row.npcs?.name ?? null,
-  }));
+  interface JoinedCodexRow extends RawCodexRow {
+    bingo_books?: { is_shared: boolean; owner_id: string } | null;
+  }
+
+  return ((data ?? []) as JoinedCodexRow[])
+    .filter((row) => {
+      if (viewerRole === 'ADMIN') return true;
+      if (currentUserId && row.author_id === currentUserId) return true;
+      if (row.visibility !== 'shared') return false;
+      if (!row.bingo_book_id) return true;
+      return Boolean(
+        row.bingo_books &&
+          (row.bingo_books.is_shared || (currentUserId && row.bingo_books.owner_id === currentUserId)),
+      );
+    })
+    .map((row) => {
+      const { bingo_books: _bb, ...rest } = row;
+      void _bb;
+      return {
+        ...rest,
+        author_name: row.profiles?.username ?? 'Anonyme',
+        student_name: row.students?.name ?? null,
+        student_rank: row.students?.rank ?? null,
+        npc_name: row.npcs?.name ?? null,
+      };
+    });
 }
 
 export interface SaveCodexInput {
@@ -857,6 +913,7 @@ export async function saveCodexEntry(
   authorId: string,
   authorName?: string | null,
 ): Promise<CodexEntry> {
+  assertNotViewingAs();
   if (!isSupabaseConfigured || !supabase) {
     const list = loadLocal<CodexEntry[]>(STORAGE_KEYS.codex, PREVIEW_CODEX);
     const now = new Date().toISOString();
@@ -947,6 +1004,7 @@ export async function saveCodexEntry(
 }
 
 export async function deleteCodexEntry(id: string): Promise<void> {
+  assertNotViewingAs();
   if (!isSupabaseConfigured || !supabase) {
     const list = loadLocal<CodexEntry[]>(STORAGE_KEYS.codex, PREVIEW_CODEX);
     saveLocal(
@@ -967,6 +1025,7 @@ export async function redeemBingoToken(
   if (!clean) throw new Error('Veuillez saisir un code d’accès.');
 
   if (!isSupabaseConfigured || !supabase) {
+  assertNotViewingAs();
     const tokens = loadLocal<AccessToken[]>(STORAGE_KEYS.tokens, PREVIEW_TOKENS);
     const idx = tokens.findIndex((t) => t.code.toUpperCase() === clean);
     if (idx === -1) throw new Error('Code invalide (en aperçu local, essayez ORV-BINGO-DEMO).');
@@ -994,6 +1053,7 @@ export async function redeemBingoToken(
 }
 
 export async function fetchAccessTokens(): Promise<AccessToken[]> {
+  if (isViewAsReadOnly()) return [];
   if (!isSupabaseConfigured || !supabase) {
     return loadLocal<AccessToken[]>(STORAGE_KEYS.tokens, PREVIEW_TOKENS);
   }
@@ -1014,6 +1074,7 @@ export async function createAccessToken(input: {
   expires_at: string | null;
   created_by?: string | null;
 }): Promise<AccessToken> {
+  assertNotViewingAs();
   const cleanCode = input.code.trim().toUpperCase();
   if (!cleanCode) throw new Error('Code requis.');
 
@@ -1059,6 +1120,7 @@ export async function createAccessToken(input: {
 }
 
 export async function toggleAccessToken(id: string, isActive: boolean): Promise<void> {
+  assertNotViewingAs();
   if (!isSupabaseConfigured || !supabase) {
     const list = loadLocal<AccessToken[]>(STORAGE_KEYS.tokens, PREVIEW_TOKENS);
     saveLocal(
@@ -1073,6 +1135,7 @@ export async function toggleAccessToken(id: string, isActive: boolean): Promise<
 }
 
 export async function deleteAccessToken(id: string): Promise<void> {
+  assertNotViewingAs();
   if (!isSupabaseConfigured || !supabase) {
     const list = loadLocal<AccessToken[]>(STORAGE_KEYS.tokens, PREVIEW_TOKENS);
     saveLocal(
@@ -1102,6 +1165,7 @@ export async function fetchAllProfiles(): Promise<Profile[]> {
 }
 
 export async function setProfileBingoPermission(profileId: string, allowed: boolean): Promise<void> {
+  assertNotViewingAs();
   if (!isSupabaseConfigured || !supabase) {
     const list = loadLocal<Profile[]>(STORAGE_KEYS.profiles, PREVIEW_PROFILES);
     saveLocal(
@@ -1151,7 +1215,7 @@ export async function fetchNpcs(isAdmin = false, currentUserId?: string | null):
     .order('name', { ascending: true });
 
   if (error) throw error;
-  return (data ?? []) as Npc[];
+  return ((data ?? []) as Npc[]).filter((n) => isEntityVisibleToUser(n, isAdmin, currentUserId));
 }
 
 export interface UpsertNpcInput {
@@ -1175,6 +1239,7 @@ export async function saveNpc(
   userId?: string | null,
   isAdmin = false,
 ): Promise<Npc> {
+  assertNotViewingAs();
   if (!isSupabaseConfigured || !supabase) {
     const list = loadLocal<Npc[]>(STORAGE_KEYS.npcs, PREVIEW_NPCS);
     const now = new Date().toISOString();
@@ -1293,6 +1358,7 @@ export async function revealNpcRace(
   raceValue: string | null,
   userId?: string | null,
 ): Promise<Npc> {
+  assertNotViewingAs();
   if (!isSupabaseConfigured || !supabase) {
     const list = loadLocal<Npc[]>(STORAGE_KEYS.npcs, PREVIEW_NPCS);
     const idx = list.findIndex((n) => n.id === npcId);
@@ -1322,6 +1388,7 @@ export async function resetNpcRace(
   npcId: string,
   userId?: string | null,
 ): Promise<Npc> {
+  assertNotViewingAs();
   if (!isSupabaseConfigured || !supabase) {
     const list = loadLocal<Npc[]>(STORAGE_KEYS.npcs, PREVIEW_NPCS);
     const idx = list.findIndex((n) => n.id === npcId);
@@ -1352,6 +1419,7 @@ export async function toggleNpcReveal(
   isRevealed: boolean,
   userId?: string | null,
 ): Promise<Npc> {
+  assertNotViewingAs();
   if (!isSupabaseConfigured || !supabase) {
     const list = loadLocal<Npc[]>(STORAGE_KEYS.npcs, PREVIEW_NPCS);
     const idx = list.findIndex((n) => n.id === id);
@@ -1378,6 +1446,7 @@ export async function updateNpcRevealedTo(
   userIds: string[],
   userId?: string | null,
 ): Promise<Npc> {
+  assertNotViewingAs();
   const uniqueIds = Array.from(new Set(userIds.filter(Boolean)));
   if (!isSupabaseConfigured || !supabase) {
     const list = loadLocal<Npc[]>(STORAGE_KEYS.npcs, PREVIEW_NPCS);
@@ -1405,6 +1474,7 @@ export async function updateNpcRevealedTo(
 }
 
 export async function deleteNpc(id: string): Promise<void> {
+  assertNotViewingAs();
   if (!isSupabaseConfigured || !supabase) {
     const list = loadLocal<Npc[]>(STORAGE_KEYS.npcs, PREVIEW_NPCS);
     saveLocal(
@@ -1419,6 +1489,7 @@ export async function deleteNpc(id: string): Promise<void> {
 }
 
 export async function fetchNpcGmNotes(npcId: string): Promise<NpcGmNotes | null> {
+  if (isViewAsReadOnly()) return null;
   if (!isSupabaseConfigured || !supabase) return null;
 
   const { data, error } = await supabase
@@ -1432,6 +1503,7 @@ export async function fetchNpcGmNotes(npcId: string): Promise<NpcGmNotes | null>
 }
 
 export async function saveNpcGmNotes(notes: NpcGmNotes): Promise<NpcGmNotes> {
+  assertNotViewingAs();
   if (!isSupabaseConfigured || !supabase) {
     throw new Error('La sauvegarde des notes secrètes PNJ nécessite Supabase.');
   }
@@ -1488,7 +1560,13 @@ export async function fetchEntityRelations(
   const query = supabase.from('entity_relations').select('*').order('created_at', { ascending: false });
   const { data, error } = includeGmOnly ? await query : await query.neq('visibility', 'gm_only');
   if (error) throw error;
-  return (data ?? []) as EntityRelation[];
+  const rows = (data ?? []) as EntityRelation[];
+  if (includeGmOnly) return rows;
+  return rows.filter(
+    (r) =>
+      r.visibility === 'public' ||
+      (r.visibility === 'private' && Boolean(currentUserId && r.created_by === currentUserId)),
+  );
 }
 
 export interface SaveRelationInput {
@@ -1509,6 +1587,7 @@ export async function saveEntityRelation(
   userId?: string | null,
   isAdmin = false,
 ): Promise<EntityRelation> {
+  assertNotViewingAs();
   const safeVisibility: RelationVisibility = isAdmin
     ? input.visibility
     : input.visibility === 'private'
@@ -1601,6 +1680,7 @@ export async function publishRelationToPlayers(
   relation: EntityRelation,
   userId?: string | null,
 ): Promise<EntityRelation> {
+  assertNotViewingAs();
   return saveEntityRelation(
     {
       source_type: relation.source_type,
@@ -1619,6 +1699,7 @@ export async function publishRelationToPlayers(
 }
 
 export async function deleteEntityRelation(id: string): Promise<void> {
+  assertNotViewingAs();
   if (!isSupabaseConfigured || !supabase) {
     const list = loadLocal<EntityRelation[]>(STORAGE_KEYS.relations, PREVIEW_RELATIONS);
     saveLocal(
@@ -1681,7 +1762,9 @@ export async function fetchOrganizations(
     .order('name', { ascending: true });
 
   if (error) throw error;
-  return (data ?? []) as Organization[];
+  return ((data ?? []) as Organization[]).filter((o) =>
+    isEntityVisibleToUser(o, isAdmin, currentUserId),
+  );
 }
 
 export interface UpsertOrganizationInput {
@@ -1701,6 +1784,7 @@ export async function saveOrganization(
   userId?: string | null,
   isAdmin = false,
 ): Promise<Organization> {
+  assertNotViewingAs();
   if (!isSupabaseConfigured || !supabase) {
     const list = loadLocal<Organization[]>(STORAGE_KEYS.organizations, PREVIEW_ORGANIZATIONS);
     const now = new Date().toISOString();
@@ -1792,6 +1876,7 @@ export async function toggleOrganizationReveal(
   isRevealed: boolean,
   userId?: string | null,
 ): Promise<Organization> {
+  assertNotViewingAs();
   if (!isSupabaseConfigured || !supabase) {
     const list = loadLocal<Organization[]>(STORAGE_KEYS.organizations, PREVIEW_ORGANIZATIONS);
     const idx = list.findIndex((o) => o.id === id);
@@ -1817,6 +1902,7 @@ export async function updateOrganizationRevealedTo(
   userIds: string[],
   userId?: string | null,
 ): Promise<Organization> {
+  assertNotViewingAs();
   const uniqueIds = Array.from(new Set(userIds.filter(Boolean)));
   if (!isSupabaseConfigured || !supabase) {
     const list = loadLocal<Organization[]>(STORAGE_KEYS.organizations, PREVIEW_ORGANIZATIONS);
@@ -1843,6 +1929,7 @@ export async function updateOrganizationRevealedTo(
 }
 
 export async function deleteOrganization(id: string): Promise<void> {
+  assertNotViewingAs();
   if (!isSupabaseConfigured || !supabase) {
     const list = loadLocal<Organization[]>(STORAGE_KEYS.organizations, PREVIEW_ORGANIZATIONS);
     saveLocal(STORAGE_KEYS.organizations, list.filter((o) => o.id !== id));
@@ -1855,6 +1942,7 @@ export async function deleteOrganization(id: string): Promise<void> {
 }
 
 export async function fetchOrganizationGmNotes(orgId: string): Promise<OrganizationGmNotes | null> {
+  if (isViewAsReadOnly()) return null;
   if (!isSupabaseConfigured || !supabase) return null;
   const { data, error } = await supabase
     .from('organization_gm_notes')
@@ -1868,6 +1956,7 @@ export async function fetchOrganizationGmNotes(orgId: string): Promise<Organizat
 export async function saveOrganizationGmNotes(
   notes: OrganizationGmNotes,
 ): Promise<OrganizationGmNotes> {
+  assertNotViewingAs();
   if (!isSupabaseConfigured || !supabase) {
     throw new Error('La sauvegarde des notes secrètes nécessite Supabase.');
   }
@@ -1892,10 +1981,28 @@ export async function fetchOrganizationMembers(
     const list = loadLocal<OrganizationMember[]>(STORAGE_KEYS.orgMembers, PREVIEW_ORG_MEMBERS);
     return list.filter((m) => isAdmin || (m.visibility === 'public' && visibleOrgIds.has(m.organization_id)));
   }
-  const q = supabase.from('organization_members').select('*');
+  interface JoinedOrgMember extends OrganizationMember {
+    organizations?: {
+      is_revealed: boolean;
+      revealed_to_user_ids?: string[];
+      created_by?: string | null;
+    } | null;
+  }
+  const q = supabase
+    .from('organization_members')
+    .select('*, organizations:organization_id ( is_revealed, revealed_to_user_ids, created_by )');
   const { data, error } = isAdmin ? await q : await q.eq('visibility', 'public');
   if (error) throw error;
-  return (data ?? []) as OrganizationMember[];
+  return ((data ?? []) as JoinedOrgMember[])
+    .filter((m) => {
+      if (isAdmin) return true;
+      if (m.visibility !== 'public' || !m.organizations) return false;
+      return isEntityVisibleToUser(m.organizations, false, currentUserId);
+    })
+    .map(({ organizations: _org, ...rest }) => {
+      void _org;
+      return rest as OrganizationMember;
+    });
 }
 
 export async function saveOrganizationMember(
@@ -1909,6 +2016,7 @@ export async function saveOrganizationMember(
   userId?: string | null,
   isAdmin = false,
 ): Promise<OrganizationMember> {
+  assertNotViewingAs();
   const safeVis: RelationVisibility = isAdmin ? input.visibility : 'public';
   if (!isSupabaseConfigured || !supabase) {
     const list = loadLocal<OrganizationMember[]>(STORAGE_KEYS.orgMembers, PREVIEW_ORG_MEMBERS);
@@ -1947,6 +2055,7 @@ export async function publishOrganizationMemberToPlayers(
   member: OrganizationMember,
   userId?: string | null,
 ): Promise<void> {
+  assertNotViewingAs();
   if (!isSupabaseConfigured || !supabase) {
     const list = loadLocal<OrganizationMember[]>(STORAGE_KEYS.orgMembers, PREVIEW_ORG_MEMBERS);
     saveLocal(
@@ -1963,6 +2072,7 @@ export async function publishOrganizationMemberToPlayers(
 }
 
 export async function deleteOrganizationMember(id: string): Promise<void> {
+  assertNotViewingAs();
   if (!isSupabaseConfigured || !supabase) {
     const list = loadLocal<OrganizationMember[]>(STORAGE_KEYS.orgMembers, PREVIEW_ORG_MEMBERS);
     saveLocal(STORAGE_KEYS.orgMembers, list.filter((m) => m.id !== id));
@@ -1989,7 +2099,7 @@ export function subscribeOrganizationsRealtime(onChange: () => void): () => void
 // CHANTIER 3 : TOURNOIS & INTERCLASSE INTERACTIF
 // ============================================================================
 
-const TOP16_SEED_PAIRS = [1, 16, 8, 9, 5, 12, 4, 13, 6, 11, 3, 14, 7, 10, 2, 15];
+const TOP16_SEED_PAIRS = [1, 16, 8, 9, 4, 13, 5, 12, 2, 15, 7, 10, 3, 14, 6, 11];
 
 export async function fetchTournaments(isAdmin = false): Promise<Tournament[]> {
   if (!isSupabaseConfigured || !supabase) {
@@ -2006,7 +2116,10 @@ export async function fetchTournaments(isAdmin = false): Promise<Tournament[]> {
     .select('*')
     .order('display_order', { ascending: true });
   if (error) throw error;
-  return (data ?? []) as Tournament[];
+  return ((data ?? []) as Tournament[]).filter(
+    (t) =>
+      isAdmin || (t.is_visible_to_players && (t.status === 'completed' || t.status === 'ongoing')),
+  );
 }
 
 export async function fetchTournamentDetail(
@@ -2081,7 +2194,9 @@ export async function fetchTournamentDetail(
   if (mRes.error) throw mRes.error;
 
   return {
-    stages: (stRes.data ?? []) as TournamentStage[],
+    stages: ((stRes.data ?? []) as TournamentStage[]).filter(
+      (s) => isAdmin || s.is_visible_to_players,
+    ),
     participants: (pRes.data ?? []) as TournamentParticipant[],
     slots: (slRes.data ?? []) as TournamentDraftSlot[],
     matches: (mRes.data ?? []) as TournamentMatch[],
@@ -2089,6 +2204,7 @@ export async function fetchTournamentDetail(
 }
 
 export async function fetchTournamentGmNotes(tournamentId: string): Promise<TournamentGmNotes | null> {
+  if (isViewAsReadOnly()) return null;
   if (!isSupabaseConfigured || !supabase) return null;
   const { data, error } = await supabase
     .from('tournament_gm_notes')
@@ -2115,6 +2231,7 @@ export async function updateTournament(
     >
   >,
 ): Promise<Tournament> {
+  assertNotViewingAs();
   if (!isSupabaseConfigured || !supabase) {
     const list = loadLocal<Tournament[]>(STORAGE_KEYS.tournaments, PREVIEW_TOURNAMENTS);
     const idx = list.findIndex((t) => t.id === id);
@@ -2144,6 +2261,7 @@ export async function updateTournamentStage(
     >
   >,
 ): Promise<TournamentStage> {
+  assertNotViewingAs();
   if (!isSupabaseConfigured || !supabase) {
     const list = loadLocal<TournamentStage[]>(
       STORAGE_KEYS.tournamentStages,
@@ -2176,6 +2294,7 @@ export async function saveTournamentParticipant(input: {
   rank: number | null;
   avatar_url: string | null;
 }): Promise<TournamentParticipant> {
+  assertNotViewingAs();
   if (!isSupabaseConfigured || !supabase) {
     const list = loadLocal<TournamentParticipant[]>(
       STORAGE_KEYS.tournamentParticipants,
@@ -2209,6 +2328,7 @@ export async function saveTournamentParticipant(input: {
 }
 
 export async function deleteTournamentParticipant(id: string): Promise<void> {
+  assertNotViewingAs();
   if (!isSupabaseConfigured || !supabase) {
     const list = loadLocal<TournamentParticipant[]>(
       STORAGE_KEYS.tournamentParticipants,
@@ -2226,6 +2346,7 @@ export async function toggleParticipantElimination(
   stageOrder: number,
   eliminate: boolean,
 ): Promise<void> {
+  assertNotViewingAs();
   if (!isSupabaseConfigured || !supabase) {
     const list = loadLocal<TournamentParticipant[]>(
       STORAGE_KEYS.tournamentParticipants,
@@ -2262,6 +2383,7 @@ export async function toggleParticipantRepechage(
   stageOrder: number,
   repick: boolean,
 ): Promise<void> {
+  assertNotViewingAs();
   if (!isSupabaseConfigured || !supabase) {
     const list = loadLocal<TournamentParticipant[]>(
       STORAGE_KEYS.tournamentParticipants,
@@ -2293,6 +2415,7 @@ export async function updateDraftSlot(
   slotId: string,
   patch: Partial<Pick<TournamentDraftSlot, 'slot_name' | 'slot_color' | 'assigned_user_id' | 'pick_order' | 'seed_positions'>>,
 ): Promise<void> {
+  assertNotViewingAs();
   if (!isSupabaseConfigured || !supabase) {
     const list = loadLocal<TournamentDraftSlot[]>(
       STORAGE_KEYS.tournamentSlots,
@@ -2313,6 +2436,7 @@ export async function submitDraftPick(
   participantId: string,
   slotNumber?: number,
 ): Promise<void> {
+  assertNotViewingAs();
   if (!isSupabaseConfigured || !supabase) {
     const parts = loadLocal<TournamentParticipant[]>(
       STORAGE_KEYS.tournamentParticipants,
@@ -2402,6 +2526,7 @@ export async function updateTournamentMatch(
   },
   allMatches: TournamentMatch[],
 ): Promise<void> {
+  assertNotViewingAs();
   const maxRound = Math.max(...allMatches.map((m) => m.round_number), match.round_number);
   const nextRound = match.round_number + 1;
   const nextMatchNumber = Math.ceil(match.match_number / 2);
@@ -2467,6 +2592,7 @@ export async function advanceBracketMatch(
   winnerId: string,
   allMatches: TournamentMatch[],
 ): Promise<void> {
+  assertNotViewingAs();
   return updateTournamentMatch(
     match,
     {
@@ -2479,6 +2605,7 @@ export async function advanceBracketMatch(
 }
 
 export async function resetInterclasseDraftAndBracket(tournamentId: string): Promise<void> {
+  assertNotViewingAs();
   if (!isSupabaseConfigured || !supabase) {
     const parts = loadLocal<TournamentParticipant[]>(
       STORAGE_KEYS.tournamentParticipants,
@@ -2553,7 +2680,10 @@ export async function fetchCharacterSheets(
     .select('*')
     .order('updated_at', { ascending: false });
   if (error) throw error;
-  return (data ?? []) as CharacterSheetRecord[];
+  const rows = (data ?? []) as CharacterSheetRecord[];
+  if (isAdmin) return rows;
+  if (!currentUserId) return [];
+  return rows.filter((s) => s.assigned_user_id === currentUserId);
 }
 
 export async function importCharacterSheet(input: {
@@ -2563,6 +2693,7 @@ export async function importCharacterSheet(input: {
   assigned_user_id: string | null;
   uploaded_by?: string | null;
 }): Promise<CharacterSheetRecord> {
+  assertNotViewingAs();
   if (!isSupabaseConfigured || !supabase) {
     const list = loadLocal<CharacterSheetRecord[]>(
       STORAGE_KEYS.characterSheets,
@@ -2605,6 +2736,7 @@ export async function replaceCharacterSheetJson(
   characterName: string | null,
   sheetData: Record<string, unknown>,
 ): Promise<CharacterSheetRecord> {
+  assertNotViewingAs();
   if (!isSupabaseConfigured || !supabase) {
     const list = loadLocal<CharacterSheetRecord[]>(
       STORAGE_KEYS.characterSheets,
@@ -2638,6 +2770,7 @@ export async function assignCharacterSheet(
   id: string,
   assignedUserId: string | null,
 ): Promise<void> {
+  assertNotViewingAs();
   if (!isSupabaseConfigured || !supabase) {
     const list = loadLocal<CharacterSheetRecord[]>(
       STORAGE_KEYS.characterSheets,
@@ -2699,17 +2832,24 @@ export async function fetchEntityNotes(
     .order('created_at', { ascending: true });
 
   if (error) throw error;
-  return ((data ?? []) as RawEntityNoteRow[]).map((row) => ({
-    id: row.id,
-    entity_type: row.entity_type,
-    entity_id: row.entity_id,
-    author_id: row.author_id,
-    author_name: row.profiles?.username ?? 'Joueur',
-    content: row.content,
-    is_private: row.is_private,
-    created_at: row.created_at,
-    updated_at: row.updated_at,
-  }));
+  return ((data ?? []) as RawEntityNoteRow[])
+    .filter(
+      (row) =>
+        isAdmin ||
+        !row.is_private ||
+        (Boolean(currentUserId) && row.author_id === currentUserId),
+    )
+    .map((row) => ({
+      id: row.id,
+      entity_type: row.entity_type,
+      entity_id: row.entity_id,
+      author_id: row.author_id,
+      author_name: row.profiles?.username ?? 'Joueur',
+      content: row.content,
+      is_private: row.is_private,
+      created_at: row.created_at,
+      updated_at: row.updated_at,
+    }));
 }
 
 export async function saveEntityNote(
@@ -2723,6 +2863,7 @@ export async function saveEntityNote(
   authorId: string,
   authorName?: string | null,
 ): Promise<EntityNote> {
+  assertNotViewingAs();
   if (!isSupabaseConfigured || !supabase) {
     const list = loadLocal<EntityNote[]>(STORAGE_KEYS.entityNotes, PREVIEW_ENTITY_NOTES);
     const now = new Date().toISOString();
@@ -2784,6 +2925,7 @@ export async function saveEntityNote(
 }
 
 export async function deleteEntityNote(id: string): Promise<void> {
+  assertNotViewingAs();
   if (!isSupabaseConfigured || !supabase) {
     const list = loadLocal<EntityNote[]>(STORAGE_KEYS.entityNotes, PREVIEW_ENTITY_NOTES);
     saveLocal(
@@ -2821,6 +2963,7 @@ export function subscribeEntityNotesRealtime(
 }
 
 export async function deleteCharacterSheet(id: string): Promise<void> {
+  assertNotViewingAs();
   if (!isSupabaseConfigured || !supabase) {
     const list = loadLocal<CharacterSheetRecord[]>(
       STORAGE_KEYS.characterSheets,

@@ -668,7 +668,13 @@ function main() {
     slot_name: sl.slot_name,
     slot_color: sl.slot_color,
     assigned_user_id:
-      sl.slot_number === 1 ? 'preview-admin' : sl.slot_number === 2 ? 'preview-illisio' : null,
+      sl.slot_number === 1
+        ? 'preview-admin'
+        : sl.slot_number === 2
+          ? 'preview-illisio'
+          : sl.slot_number === 3
+            ? 'preview-kayn'
+            : 'preview-lios',
     pick_order: sl.pick_order,
     seed_positions: sl.seed_positions,
     created_at: '2026-01-01T00:00:00.000Z',

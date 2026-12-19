@@ -63,8 +63,8 @@ export function RelationsGraph({
   initialFocusKey = null,
   onRefresh,
 }: RelationsGraphProps) {
-  const { isAuthenticated, isAdmin, user, profile } = useAuth();
-  const currentUserId = profile?.id ?? user?.id ?? null;
+  const { isAuthenticated, isAdmin, isViewingAs, effectiveUserId } = useAuth();
+  const currentUserId = effectiveUserId;
   const navigate = useNavigate();
 
   // Bascule MJ : Réseau Joueurs (public) vs Réseau MJ complet (inclut gm_only)
@@ -307,7 +307,7 @@ export function RelationsGraph({
   };
 
   const handlePublish = async (rel: EntityRelation) => {
-    await publishRelationToPlayers(rel, user?.id);
+    await publishRelationToPlayers(rel, currentUserId ?? undefined);
     onRefresh();
   };
 
@@ -379,7 +379,7 @@ export function RelationsGraph({
                 </button>
               </div>
             )}
-            {isAuthenticated && (
+            {isAuthenticated && !isViewingAs && (
               <button
                 type="button"
                 onClick={() => setAddModalOpen(true)}
@@ -878,10 +878,11 @@ export function RelationsGraph({
                               </button>
                             )}
                             {(isAdmin ||
-                              (r.visibility === 'public' &&
+                              (!isViewingAs &&
+                                r.visibility !== 'gm_only' &&
                                 isAuthenticated &&
-                                (user?.id === r.created_by ||
-                                  r.created_by?.startsWith('preview')))) && (
+                                currentUserId !== null &&
+                                currentUserId === r.created_by)) && (
                               <button
                                 type="button"
                                 onClick={() => handleDelete(r)}

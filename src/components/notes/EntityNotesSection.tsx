@@ -46,8 +46,8 @@ export function EntityNotesSection({
   legacyNotes,
   title = 'Notes de campagne',
 }: EntityNotesSectionProps) {
-  const { isAuthenticated, isAdmin, user, profile } = useAuth();
-  const currentUserId = profile?.id ?? user?.id ?? null;
+  const { isAuthenticated, isAdmin, isViewingAs, effectiveUserId, profile } = useAuth();
+  const currentUserId = effectiveUserId;
   const currentUsername = profile?.username || 'Joueur';
 
   const [notes, setNotes] = useState<EntityNote[]>([]);
@@ -235,7 +235,9 @@ export function EntityNotesSection({
       ) : (
         <div className="space-y-2.5">
           {notes.map((note) => {
-            const canManage = isAdmin || (currentUserId !== null && note.author_id === currentUserId);
+            const canManage =
+              !isViewingAs &&
+              (isAdmin || (currentUserId !== null && note.author_id === currentUserId));
             const isEditing = editingId === note.id;
 
             return (
@@ -362,7 +364,12 @@ export function EntityNotesSection({
       )}
 
       {/* Formulaire ajout rapide */}
-      {isAuthenticated && (
+      {isAuthenticated && isViewingAs && (
+        <p className="border-t border-sky-400/15 pt-3 font-mono text-[11px] text-amber-200/80">
+          Lecture seule en mode aperçu MJ — l’ajout et la modification de notes sont désactivés.
+        </p>
+      )}
+      {isAuthenticated && !isViewingAs && (
         <form onSubmit={handleAdd} className="space-y-2.5 border-t border-sky-400/15 pt-3">
           <textarea
             rows={2}

@@ -1,10 +1,16 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import type { Session, User } from '@supabase/supabase-js';
+import { setViewAsReadOnly } from '../data/dataService';
 import { getPlayerTechnicalPassword, resolvePlayerAccount } from '../lib/playerAccounts';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import type { Profile, UserRole } from '../types/database';
 
 export type PreviewRole = 'GUEST' | 'ILLISIO' | 'KAYN' | 'LIOS' | 'ADMIN';
+
+export type ViewAsTarget =
+  | null
+  | { mode: 'visitor' }
+  | { mode: 'user'; profile: Profile };
 
 interface AuthContextValue {
   isPreviewMode: boolean;
@@ -12,9 +18,17 @@ interface AuthContextValue {
   user: User | null;
   session: Session | null;
   profile: Profile | null;
+  realProfile: Profile | null;
+  effectiveProfile: Profile | null;
+  effectiveUserId: string | null;
   role: PreviewRole;
   isAuthenticated: boolean;
   isAdmin: boolean;
+  isRealAdmin: boolean;
+  isViewingAs: boolean;
+  viewAsTarget: ViewAsTarget;
+  setViewAsTarget: (target: ViewAsTarget) => void;
+  clearViewAs: () => void;
   canEditBingoBook: boolean;
   previewRole: PreviewRole;
   setPreviewRole: (role: PreviewRole) => void;
@@ -26,6 +40,7 @@ interface AuthContextValue {
 }
 
 const PREVIEW_ROLE_KEY = 'jdr_orv_preview_role';
+const VIEW_AS_KEY = 'jdr_orv_view_as_target';
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
@@ -44,9 +59,44 @@ function parseSavedPreviewRole(saved: string | null): PreviewRole {
   return 'ADMIN';
 }
 
+function loadSavedViewAs(): ViewAsTarget {
+  try {
+    const raw = sessionStorage.getItem(VIEW_AS_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as ViewAsTarget;
+    if (parsed && parsed.mode === 'visitor') return parsed;
+    if (parsed && parsed.mode === 'user' && parsed.profile?.id) return parsed;
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+function saveViewAs(target: ViewAsTarget): void {
+  try {
+    if (!target) {
+      sessionStorage.removeItem(VIEW_AS_KEY);
+    } else {
+      sessionStorage.setItem(VIEW_AS_KEY, JSON.stringify(target));
+    }
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+function derivePlayerRole(targetProfile: Profile | null): PreviewRole {
+  if (!targetProfile) return 'GUEST';
+  if (targetProfile.role === 'ADMIN') return 'ADMIN';
+  const matched = resolvePlayerAccount(targetProfile.username || '');
+  if (matched?.key === 'illisio') return 'ILLISIO';
+  if (matched?.key === 'lios') return 'LIOS';
+  if (matched?.key === 'kayn') return 'KAYN';
+  return targetProfile.can_edit_bingo_book ? 'ILLISIO' : 'KAYN';
+}
+
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
-  const [profile, setProfile] = useState<Profile | null>(null);
+  const [realProfile, setRealProfile] = useState<Profile | null>(null);
   const [loading, setLoading] = useState<boolean>(isSupabaseConfigured);
 
   const [previewRole, setPreviewRoleState] = useState<PreviewRole>(() => {
@@ -56,6 +106,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       return 'ADMIN';
     }
   });
+
+  const [viewAsTargetState, setViewAsTargetState] = useState<ViewAsTarget>(() => loadSavedViewAs());
 
   const setPreviewRole = useCallback((next: PreviewRole) => {
     setPreviewRoleState(next);
@@ -75,7 +127,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       .maybeSingle();
 
     if (!error && data) {
-      setProfile(data as Profile);
+      setRealProfile(data as Profile);
     }
   }, []);
 
@@ -101,6 +153,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           if (mounted) setLoading(false);
         });
       } else {
+        setViewAsTargetState(null);
+        saveViewAs(null);
         setLoading(false);
       }
     });
@@ -112,7 +166,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (nextSession?.user?.id) {
         fetchProfile(nextSession.user.id);
       } else {
-        setProfile(null);
+        setRealProfile(null);
+        setViewAsTargetState(null);
+        saveViewAs(null);
       }
     });
 
@@ -122,12 +178,44 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     };
   }, [fetchProfile]);
 
+  const isPreviewMode = !isSupabaseConfigured;
+  const isRealAdmin = !isPreviewMode && Boolean(session?.user && realProfile?.role === 'ADMIN');
+
+  // Sécurité : réinitialiser viewAsTarget si l'utilisateur n'est plus un vrai ADMIN
+  useEffect(() => {
+    if (!loading && !isRealAdmin && viewAsTargetState !== null) {
+      setViewAsTargetState(null);
+      saveViewAs(null);
+    }
+  }, [loading, isRealAdmin, viewAsTargetState]);
+
+  const setViewAsTarget = useCallback(
+    (target: ViewAsTarget) => {
+      if (!isRealAdmin) return;
+      if (target && target.mode === 'user' && target.profile.role === 'ADMIN') {
+        setViewAsTargetState(null);
+        saveViewAs(null);
+        return;
+      }
+      setViewAsTargetState(target);
+      saveViewAs(target);
+    },
+    [isRealAdmin],
+  );
+
+  const clearViewAs = useCallback(() => {
+    setViewAsTargetState(null);
+    saveViewAs(null);
+  }, []);
+
   const signInAsPlayer = useCallback(async (characterName: string) => {
     if (!supabase) throw new Error('Supabase non configuré.');
     const account = resolvePlayerAccount(characterName);
     if (!account) {
       throw new Error('Personnage inconnu. Choisissez Illisio, Kayn ou Lios.');
     }
+    setViewAsTargetState(null);
+    saveViewAs(null);
     const { error } = await supabase.auth.signInWithPassword({
       email: account.email,
       password: getPlayerTechnicalPassword(),
@@ -141,6 +229,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const signIn = useCallback(async (email: string, password: string) => {
     if (!supabase) throw new Error('Supabase non configuré.');
+    setViewAsTargetState(null);
+    saveViewAs(null);
     const { error } = await supabase.auth.signInWithPassword({ email, password });
     if (error) throw error;
   }, []);
@@ -159,29 +249,27 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const signOut = useCallback(async () => {
+    setViewAsTargetState(null);
+    saveViewAs(null);
     if (!supabase) return;
     await supabase.auth.signOut();
-    setProfile(null);
+    setRealProfile(null);
   }, []);
 
-  const isPreviewMode = !isSupabaseConfigured;
+  const isViewingAs = Boolean(isRealAdmin && viewAsTargetState !== null);
+  const viewAsTarget: ViewAsTarget = isViewingAs ? viewAsTargetState : null;
 
-  const effectiveRole: PreviewRole = isPreviewMode
-    ? previewRole
-    : session?.user
-      ? profile?.role === 'ADMIN'
-        ? 'ADMIN'
-        : (() => {
-            const matched = resolvePlayerAccount(profile?.username || '');
-            if (matched?.key === 'illisio') return 'ILLISIO';
-            if (matched?.key === 'lios') return 'LIOS';
-            if (matched?.key === 'kayn') return 'KAYN';
-            return profile?.can_edit_bingo_book ? 'ILLISIO' : 'KAYN';
-          })()
-      : 'GUEST';
+  // Synchronisation immédiate du garde lecture seule dans dataService.ts
+  setViewAsReadOnly(isViewingAs);
+  useEffect(() => {
+    setViewAsReadOnly(isViewingAs);
+    return () => {
+      if (isViewingAs) setViewAsReadOnly(false);
+    };
+  }, [isViewingAs]);
 
-  const effectiveProfile: Profile | null = isPreviewMode
-    ? previewRole === 'GUEST'
+  const previewProfile: Profile | null =
+    previewRole === 'GUEST'
       ? null
       : previewRole === 'ADMIN'
         ? {
@@ -213,8 +301,33 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                 avatar_url: null,
                 role: 'USER' as UserRole,
                 can_edit_bingo_book: false,
-              }
-    : profile;
+              };
+
+  const effectiveProfile: Profile | null = isPreviewMode
+    ? previewProfile
+    : isViewingAs && viewAsTarget
+      ? viewAsTarget.mode === 'visitor'
+        ? null
+        : viewAsTarget.profile
+      : realProfile;
+
+  const effectiveRole: PreviewRole = isPreviewMode
+    ? previewRole
+    : isViewingAs && viewAsTarget
+      ? viewAsTarget.mode === 'visitor'
+        ? 'GUEST'
+        : derivePlayerRole(viewAsTarget.profile)
+      : session?.user
+        ? derivePlayerRole(realProfile)
+        : 'GUEST';
+
+  const effectiveUserId: string | null = isPreviewMode
+    ? previewProfile?.id ?? null
+    : isViewingAs && viewAsTarget
+      ? viewAsTarget.mode === 'visitor'
+        ? null
+        : viewAsTarget.profile.id
+      : realProfile?.id ?? session?.user?.id ?? null;
 
   const isAdmin = effectiveRole === 'ADMIN';
   const canEditBingoBook = isAdmin || Boolean(effectiveProfile?.can_edit_bingo_book);
@@ -222,12 +335,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const value: AuthContextValue = {
     isPreviewMode,
     loading,
-    user: session?.user ?? null,
+    // En mode aperçu MJ, user vaut null pour empêcher toute écriture accidentelle avec l'UID réel du MJ
+    user: isViewingAs ? null : session?.user ?? null,
     session,
     profile: effectiveProfile,
+    realProfile: isPreviewMode ? previewProfile : realProfile,
+    effectiveProfile,
+    effectiveUserId,
     role: effectiveRole,
     isAuthenticated: effectiveRole !== 'GUEST',
     isAdmin,
+    isRealAdmin,
+    isViewingAs,
+    viewAsTarget,
+    setViewAsTarget,
+    clearViewAs,
     canEditBingoBook,
     previewRole,
     setPreviewRole,

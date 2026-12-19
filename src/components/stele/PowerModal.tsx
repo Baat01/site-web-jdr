@@ -60,7 +60,7 @@ export function PowerModal({
   onUpdated,
   onRelationsRefresh,
 }: PowerModalProps) {
-  const { isAdmin, isPreviewMode, user } = useAuth();
+  const { isAdmin, isPreviewMode, effectiveUserId } = useAuth();
   const [toggling, setToggling] = useState(false);
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -110,7 +110,7 @@ export function PowerModal({
     setToggling(true);
     setError(null);
     try {
-      const updated = await toggleTop10Reveal(power.rank, !power.is_revealed, user?.id);
+      const updated = await toggleTop10Reveal(power.rank, !power.is_revealed, effectiveUserId ?? undefined);
       onUpdated(updated);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Erreur lors du basculement.');
@@ -136,7 +136,7 @@ export function PowerModal({
           revealed_lore: revealedLore.trim() || null,
           custom_image_url: customImageUrl,
         },
-        user?.id,
+        effectiveUserId ?? undefined,
       );
       onUpdated(updated);
       setEditing(false);

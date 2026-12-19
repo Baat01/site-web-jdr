@@ -54,8 +54,8 @@ type DirectoryItem =
   | { kind: 'organization'; data: Organization; searchText: string; sortName: string };
 
 export function GlossaryPage() {
-  const { isAuthenticated, isAdmin, user, profile } = useAuth();
-  const currentUserId = profile?.id ?? user?.id ?? null;
+  const { isAuthenticated, isAdmin, isViewingAs, effectiveUserId } = useAuth();
+  const currentUserId = effectiveUserId;
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
 
@@ -338,13 +338,13 @@ export function GlossaryPage() {
 
   const handleQuickToggleNpcReveal = async (npc: Npc) => {
     if (!isAdmin) return;
-    const updated = await toggleNpcReveal(npc.id, !npc.is_revealed, user?.id);
+    const updated = await toggleNpcReveal(npc.id, !npc.is_revealed, currentUserId ?? undefined);
     setNpcs((prev) => prev.map((n) => (n.id === updated.id ? updated : n)));
   };
 
   const handleQuickToggleOrgReveal = async (org: Organization) => {
     if (!isAdmin) return;
-    const updated = await toggleOrganizationReveal(org.id, !org.is_revealed, user?.id);
+    const updated = await toggleOrganizationReveal(org.id, !org.is_revealed, currentUserId ?? undefined);
     setOrganizations((prev) => prev.map((o) => (o.id === updated.id ? updated : o)));
   };
 
@@ -391,7 +391,7 @@ export function GlossaryPage() {
               </button>
             </div>
 
-            {tab === 'directory' && isAuthenticated && (
+            {tab === 'directory' && isAuthenticated && !isViewingAs && (
               <>
                 <button
                   type="button"

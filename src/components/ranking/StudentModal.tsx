@@ -112,7 +112,7 @@ export function StudentModal({
   onCreateCodexForStudent,
   onRelationsRefresh,
 }: StudentModalProps) {
-  const { isAuthenticated, isAdmin, canEditBingoBook, isPreviewMode, user } = useAuth();
+  const { isAuthenticated, isAdmin, canEditBingoBook, isPreviewMode, isViewingAs, effectiveUserId } = useAuth();
   const isNew = student === null;
   const [editing, setEditing] = useState(isNew);
   const [saving, setSaving] = useState(false);
@@ -265,7 +265,7 @@ export function StudentModal({
         avatar_url: avatarUrl,
       };
 
-      const saved = await saveStudent(payload, user?.id, isAdmin);
+      const saved = await saveStudent(payload, effectiveUserId ?? undefined, isAdmin);
 
       if (isAdmin && !isPreviewMode) {
         await saveStudentGmNotes({
@@ -300,7 +300,7 @@ export function StudentModal({
         student.id,
         gmNotes.gm_deity,
         gmNotes.gm_deity_tier,
-        user?.id,
+        effectiveUserId ?? undefined,
       );
       onSaved(updated);
     } catch (err) {
@@ -315,7 +315,7 @@ export function StudentModal({
     setDeityBusy(true);
     setError(null);
     try {
-      const updated = await resetStudentDeity(student.id, user?.id);
+      const updated = await resetStudentDeity(student.id, effectiveUserId ?? undefined);
       onSaved(updated);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Impossible de réinitialiser la divinité.');
@@ -775,7 +775,7 @@ export function StudentModal({
               )}
 
               <div className="flex flex-wrap gap-2 pt-1">
-                {isAuthenticated && (
+                {isAuthenticated && !isViewingAs && (
                   <button
                     type="button"
                     onClick={() => setEditing(true)}
@@ -911,7 +911,7 @@ export function StudentModal({
                               const updated = await setStudentPublicRank(
                                 student.id,
                                 isRevealed ? null : secretRank,
-                                user?.id,
+                                effectiveUserId ?? undefined,
                               );
                               onSaved(updated);
                             } catch (err) {
@@ -948,7 +948,7 @@ export function StudentModal({
                             const updated = await revealStudentRace(
                               student.id,
                               gmNotes.gm_race ?? null,
-                              user?.id,
+                              effectiveUserId ?? undefined,
                             );
                             onSaved(updated);
                           } catch (err) {
@@ -971,7 +971,7 @@ export function StudentModal({
                           setDeityBusy(true);
                           setError(null);
                           try {
-                            const updated = await resetStudentRace(student.id, user?.id);
+                            const updated = await resetStudentRace(student.id, effectiveUserId ?? undefined);
                             onSaved(updated);
                           } catch (err) {
                             setError(err instanceof Error ? err.message : 'Erreur masquage race.');

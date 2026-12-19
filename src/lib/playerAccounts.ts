@@ -16,7 +16,7 @@ export const PLAYER_ACCOUNTS: PlayerAccountConfig[] = [
     username: 'Illisio',
     email: 'illisio@players.jdr.local',
     canEditBingoBook: true,
-    subtitle: 'Classe A · #5 · Bingo Book',
+    subtitle: 'Classe A · #5',
   },
   {
     key: 'kayn',
