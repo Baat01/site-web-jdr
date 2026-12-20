@@ -27,6 +27,7 @@ import type {
   Profile,
   RelationType,
   RelationVisibility,
+  SmashSideCharacter,
   Student,
   StudentGmNotes,
   ThreatLevel,
@@ -37,6 +38,7 @@ import type {
   TournamentGmNotes,
   TournamentMatch,
   TournamentParticipant,
+  TournamentSmashLoadout,
   TournamentStage,
 } from '../types/database';
 import {
@@ -58,6 +60,7 @@ import {
   PREVIEW_TOURNAMENT_MATCHES,
   PREVIEW_TOURNAMENT_PARTICIPANTS,
   PREVIEW_TOURNAMENT_SLOTS,
+  PREVIEW_TOURNAMENT_SMASH_LOADOUTS,
   PREVIEW_TOURNAMENT_STAGES,
   PREVIEW_TOURNAMENTS,
 } from './previewData';
@@ -79,6 +82,7 @@ const STORAGE_KEYS = {
   tournamentParticipants: 'jdr_orv_preview_t_participants_v10',
   tournamentSlots: 'jdr_orv_preview_t_slots_v10',
   tournamentMatches: 'jdr_orv_preview_t_matches_v10',
+  tournamentSmashLoadouts: 'jdr_orv_preview_t_smash_v1',
   characterSheets: 'jdr_orv_preview_sheets_v10',
   chronicleBooks: 'jdr_orv_preview_chronicle_books_v1',
   chronicleChapters: 'jdr_orv_preview_chronicle_chapters_v1',
@@ -2138,6 +2142,7 @@ export async function fetchTournamentDetail(
   participants: TournamentParticipant[];
   slots: TournamentDraftSlot[];
   matches: TournamentMatch[];
+  smashLoadouts: TournamentSmashLoadout[];
 }> {
   if (!isSupabaseConfigured || !supabase) {
     const stages = loadLocal<TournamentStage[]>(
@@ -2152,6 +2157,11 @@ export async function fetchTournamentDetail(
       PREVIEW_TOURNAMENT_PARTICIPANTS,
     )
       .filter((p) => p.tournament_id === tournamentId)
+      .map((p) => ({
+        ...p,
+        entered_at_stage_order: p.entered_at_stage_order ?? 0,
+        is_lcq_wildcard: Boolean(p.is_lcq_wildcard),
+      }))
       .sort((a, b) => (a.rank ?? 999) - (b.rank ?? 999) || a.display_name.localeCompare(b.display_name));
 
     const slots = loadLocal<TournamentDraftSlot[]>(
@@ -2168,10 +2178,17 @@ export async function fetchTournamentDetail(
       .filter((m) => m.tournament_id === tournamentId)
       .sort((a, b) => a.round_number - b.round_number || a.match_number - b.match_number);
 
-    return { stages, participants, slots, matches };
+    const draftedCount = participants.filter((p) => p.drafted_by_slot !== null).length;
+    const rawSmash = loadLocal<TournamentSmashLoadout[]>(
+      STORAGE_KEYS.tournamentSmashLoadouts,
+      PREVIEW_TOURNAMENT_SMASH_LOADOUTS,
+    ).filter((sl) => sl.tournament_id === tournamentId);
+    const smashLoadouts = isAdmin || draftedCount >= 16 ? rawSmash : [];
+
+    return { stages, participants, slots, matches, smashLoadouts };
   }
 
-  const [stRes, pRes, slRes, mRes] = await Promise.all([
+  const [stRes, pRes, slRes, mRes, smashRes] = await Promise.all([
     supabase
       .from('tournament_stages')
       .select('*')
@@ -2194,6 +2211,13 @@ export async function fetchTournamentDetail(
       .eq('tournament_id', tournamentId)
       .order('round_number', { ascending: true })
       .order('match_number', { ascending: true }),
+    isViewAsReadOnly()
+      ? Promise.resolve({ data: [] as TournamentSmashLoadout[], error: null })
+      : supabase
+          .from('tournament_smash_loadouts')
+          .select('*')
+          .eq('tournament_id', tournamentId)
+          .order('character_name', { ascending: true }),
   ]);
 
   if (stRes.error) throw stRes.error;
@@ -2201,13 +2225,37 @@ export async function fetchTournamentDetail(
   if (slRes.error) throw slRes.error;
   if (mRes.error) throw mRes.error;
 
+  const participants = ((pRes.data ?? []) as TournamentParticipant[]).map((p) => ({
+    ...p,
+    entered_at_stage_order: p.entered_at_stage_order ?? 0,
+    is_lcq_wildcard: Boolean(p.is_lcq_wildcard),
+  }));
+  const draftedCount = participants.filter((p) => p.drafted_by_slot !== null).length;
+
+  // En mode Aperçu MJ (« Voir en tant que… »), ne charger les fiches Smash que si la draft est terminée (16 picks)
+  let smashLoadouts: TournamentSmashLoadout[] = [];
+  if (isViewAsReadOnly()) {
+    if (draftedCount >= 16) {
+      const { data: viewAsSmash } = await supabase
+        .from('tournament_smash_loadouts')
+        .select('*')
+        .eq('tournament_id', tournamentId)
+        .order('character_name', { ascending: true });
+      smashLoadouts = (viewAsSmash ?? []) as TournamentSmashLoadout[];
+    }
+  } else if (!smashRes.error) {
+    const rawSmash = (smashRes.data ?? []) as TournamentSmashLoadout[];
+    smashLoadouts = isAdmin || draftedCount >= 16 ? rawSmash : [];
+  }
+
   return {
     stages: ((stRes.data ?? []) as TournamentStage[]).filter(
       (s) => isAdmin || s.is_visible_to_players,
     ),
-    participants: (pRes.data ?? []) as TournamentParticipant[],
+    participants,
     slots: (slRes.data ?? []) as TournamentDraftSlot[],
     matches: (mRes.data ?? []) as TournamentMatch[],
+    smashLoadouts,
   };
 }
 
@@ -2301,8 +2349,15 @@ export async function saveTournamentParticipant(input: {
   school_class: string | null;
   rank: number | null;
   avatar_url: string | null;
+  entered_at_stage_order?: number;
+  repeched_at_stage_order?: number | null;
+  is_lcq_wildcard?: boolean;
 }): Promise<TournamentParticipant> {
   assertNotViewingAs();
+  const enteredOrder = input.entered_at_stage_order ?? 0;
+  const isWildcard = Boolean(input.is_lcq_wildcard);
+  const repechedOrder = input.repeched_at_stage_order ?? null;
+
   if (!isSupabaseConfigured || !supabase) {
     const list = loadLocal<TournamentParticipant[]>(
       STORAGE_KEYS.tournamentParticipants,
@@ -2310,11 +2365,18 @@ export async function saveTournamentParticipant(input: {
     );
     const now = new Date().toISOString();
     const created: TournamentParticipant = {
-      id: `preview-tp-${Date.now()}`,
-      ...input,
+      id: `preview-tp-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      tournament_id: input.tournament_id,
+      student_id: input.student_id,
       npc_id: input.npc_id ?? null,
+      display_name: input.display_name,
+      school_class: input.school_class,
+      rank: input.rank,
+      avatar_url: input.avatar_url,
       eliminated_at_stage_order: null,
-      repeched_at_stage_order: null,
+      repeched_at_stage_order: repechedOrder,
+      entered_at_stage_order: enteredOrder,
+      is_lcq_wildcard: isWildcard,
       seed: null,
       drafted_by_slot: null,
       smash_info: null,
@@ -2323,16 +2385,207 @@ export async function saveTournamentParticipant(input: {
     };
     list.push(created);
     saveLocal(STORAGE_KEYS.tournamentParticipants, list);
+
+    // Auto-rattacher une fiche Smash pré-enregistrée (ex. Mahiru Hiruma, Akifumi, Alexander)
+    if (isWildcard) {
+      const loadouts = loadLocal<TournamentSmashLoadout[]>(
+        STORAGE_KEYS.tournamentSmashLoadouts,
+        PREVIEW_TOURNAMENT_SMASH_LOADOUTS,
+      );
+      const nameLow = created.display_name.trim().toLowerCase();
+      let changed = false;
+      const updated = loadouts.map((sl) => {
+        if (sl.tournament_id !== created.tournament_id) return sl;
+        const matchByStu = created.student_id && sl.student_id === created.student_id;
+        const matchByName =
+          sl.character_name.trim().toLowerCase() === nameLow ||
+          (nameLow.startsWith('akifumi') && sl.character_name.toLowerCase() === 'akifumi') ||
+          (nameLow.startsWith('mahiru') && sl.character_name.toLowerCase().startsWith('mahiru'));
+        if ((matchByStu || matchByName) && !sl.participant_id) {
+          changed = true;
+          return { ...sl, participant_id: created.id, updated_at: now };
+        }
+        return sl;
+      });
+      if (changed) saveLocal(STORAGE_KEYS.tournamentSmashLoadouts, updated);
+    }
+
     return created;
   }
 
   const { data, error } = await supabase
     .from('tournament_participants')
-    .insert({ ...input, npc_id: input.npc_id ?? null })
+    .insert({
+      tournament_id: input.tournament_id,
+      student_id: input.student_id,
+      npc_id: input.npc_id ?? null,
+      display_name: input.display_name,
+      school_class: input.school_class,
+      rank: input.rank,
+      avatar_url: input.avatar_url,
+      entered_at_stage_order: enteredOrder,
+      repeched_at_stage_order: repechedOrder,
+      is_lcq_wildcard: isWildcard,
+      smash_info: null,
+    })
     .select()
     .single();
   if (error) throw error;
-  return data as TournamentParticipant;
+  const created = data as TournamentParticipant;
+
+  // Auto-rattachement d'un loadout Smash pré-enregistré lors du repêchage d'un hors Top 32
+  if (isWildcard) {
+    const { data: preLoadouts } = await supabase
+      .from('tournament_smash_loadouts')
+      .select('id, student_id, character_name, participant_id')
+      .eq('tournament_id', created.tournament_id)
+      .is('participant_id', null);
+    const nameLow = created.display_name.trim().toLowerCase();
+    const matched = ((preLoadouts ?? []) as { id: string; student_id: string | null; character_name: string }[]).find(
+      (sl) =>
+        (created.student_id && sl.student_id === created.student_id) ||
+        sl.character_name.trim().toLowerCase() === nameLow ||
+        (nameLow.startsWith('akifumi') && sl.character_name.toLowerCase() === 'akifumi') ||
+        (nameLow.startsWith('mahiru') && sl.character_name.toLowerCase().startsWith('mahiru')),
+    );
+    if (matched) {
+      await supabase
+        .from('tournament_smash_loadouts')
+        .update({ participant_id: created.id })
+        .eq('id', matched.id);
+    }
+  }
+
+  return created;
+}
+
+export async function saveTournamentSmashLoadout(input: {
+  id?: string;
+  tournament_id: string;
+  participant_id: string | null;
+  student_id: string | null;
+  character_name: string;
+  main_characters: string[];
+  side_characters: SmashSideCharacter[];
+}): Promise<TournamentSmashLoadout> {
+  assertNotViewingAs();
+  const now = new Date().toISOString();
+  const cleanMain = input.main_characters.map((s) => s.trim()).filter(Boolean);
+  const cleanSides = input.side_characters
+    .map((s) => ({ name: s.name.trim(), used: Boolean(s.used) }))
+    .filter((s) => s.name.length > 0);
+
+  if (!isSupabaseConfigured || !supabase) {
+    const list = loadLocal<TournamentSmashLoadout[]>(
+      STORAGE_KEYS.tournamentSmashLoadouts,
+      PREVIEW_TOURNAMENT_SMASH_LOADOUTS,
+    );
+    const existingIdx = input.id
+      ? list.findIndex((sl) => sl.id === input.id)
+      : list.findIndex(
+          (sl) =>
+            sl.tournament_id === input.tournament_id &&
+            (sl.participant_id && input.participant_id
+              ? sl.participant_id === input.participant_id
+              : sl.character_name.toLowerCase() === input.character_name.trim().toLowerCase()),
+        );
+
+    if (existingIdx !== -1) {
+      const updated: TournamentSmashLoadout = {
+        ...list[existingIdx],
+        participant_id: input.participant_id ?? list[existingIdx].participant_id,
+        student_id: input.student_id ?? list[existingIdx].student_id,
+        character_name: input.character_name.trim(),
+        main_characters: cleanMain,
+        side_characters: cleanSides,
+        updated_at: now,
+      };
+      list[existingIdx] = updated;
+      saveLocal(STORAGE_KEYS.tournamentSmashLoadouts, list);
+      return updated;
+    }
+
+    const created: TournamentSmashLoadout = {
+      id: `preview-smash-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      tournament_id: input.tournament_id,
+      participant_id: input.participant_id,
+      student_id: input.student_id,
+      character_name: input.character_name.trim(),
+      main_characters: cleanMain,
+      side_characters: cleanSides,
+      created_at: now,
+      updated_at: now,
+    };
+    list.push(created);
+    saveLocal(STORAGE_KEYS.tournamentSmashLoadouts, list);
+    return created;
+  }
+
+  const { data, error } = await supabase
+    .from('tournament_smash_loadouts')
+    .upsert(
+      {
+        tournament_id: input.tournament_id,
+        participant_id: input.participant_id,
+        student_id: input.student_id,
+        character_name: input.character_name.trim(),
+        main_characters: cleanMain,
+        side_characters: cleanSides,
+      },
+      { onConflict: 'tournament_id,character_name' },
+    )
+    .select()
+    .single();
+  if (error) throw error;
+  return data as TournamentSmashLoadout;
+}
+
+export async function toggleSmashSideCharacterUsed(
+  loadoutId: string,
+  sideIndex: number,
+  used: boolean,
+): Promise<TournamentSmashLoadout> {
+  assertNotViewingAs();
+  const now = new Date().toISOString();
+
+  if (!isSupabaseConfigured || !supabase) {
+    const list = loadLocal<TournamentSmashLoadout[]>(
+      STORAGE_KEYS.tournamentSmashLoadouts,
+      PREVIEW_TOURNAMENT_SMASH_LOADOUTS,
+    );
+    const idx = list.findIndex((sl) => sl.id === loadoutId);
+    if (idx === -1) throw new Error('Fiche Smash introuvable.');
+    const nextSides = list[idx].side_characters.map((s, i) =>
+      i === sideIndex ? { ...s, used } : s,
+    );
+    const updated: TournamentSmashLoadout = {
+      ...list[idx],
+      side_characters: nextSides,
+      updated_at: now,
+    };
+    list[idx] = updated;
+    saveLocal(STORAGE_KEYS.tournamentSmashLoadouts, list);
+    return updated;
+  }
+
+  const { data: current, error: readErr } = await supabase
+    .from('tournament_smash_loadouts')
+    .select('side_characters')
+    .eq('id', loadoutId)
+    .single();
+  if (readErr) throw readErr;
+
+  const curSides = (current.side_characters ?? []) as SmashSideCharacter[];
+  const nextSides = curSides.map((s, i) => (i === sideIndex ? { ...s, used } : s));
+
+  const { data, error } = await supabase
+    .from('tournament_smash_loadouts')
+    .update({ side_characters: nextSides })
+    .eq('id', loadoutId)
+    .select()
+    .single();
+  if (error) throw error;
+  return data as TournamentSmashLoadout;
 }
 
 export async function deleteTournamentParticipant(id: string): Promise<void> {
@@ -2637,6 +2890,21 @@ export async function resetInterclasseDraftAndBracket(tournamentId: string): Pro
           : m,
       ),
     );
+    const loadouts = loadLocal<TournamentSmashLoadout[]>(
+      STORAGE_KEYS.tournamentSmashLoadouts,
+      PREVIEW_TOURNAMENT_SMASH_LOADOUTS,
+    );
+    saveLocal(
+      STORAGE_KEYS.tournamentSmashLoadouts,
+      loadouts.map((sl) =>
+        sl.tournament_id === tournamentId
+          ? {
+              ...sl,
+              side_characters: sl.side_characters.map((s) => ({ ...s, used: false })),
+            }
+          : sl,
+      ),
+    );
     return;
   }
 
@@ -2649,6 +2917,18 @@ export async function resetInterclasseDraftAndBracket(tournamentId: string): Pro
     .from('tournament_matches')
     .update({ participant_a_id: null, participant_b_id: null, winner_id: null, score_a: null, score_b: null })
     .eq('tournament_id', tournamentId);
+
+  const { data: smashRows } = await supabase
+    .from('tournament_smash_loadouts')
+    .select('id, side_characters')
+    .eq('tournament_id', tournamentId);
+  for (const row of (smashRows ?? []) as { id: string; side_characters: SmashSideCharacter[] }[]) {
+    const resetSides = (row.side_characters ?? []).map((s) => ({ ...s, used: false }));
+    await supabase
+      .from('tournament_smash_loadouts')
+      .update({ side_characters: resetSides })
+      .eq('id', row.id);
+  }
 }
 
 export function subscribeTournamentRealtime(onChange: () => void): () => void {
@@ -2660,6 +2940,7 @@ export function subscribeTournamentRealtime(onChange: () => void): () => void {
     .on('postgres_changes', { event: '*', schema: 'public', table: 'tournament_participants' }, onChange)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'tournament_draft_picks' }, onChange)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'tournament_matches' }, onChange)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'tournament_smash_loadouts' }, onChange)
     .subscribe();
   return () => {
     supabase?.removeChannel(ch);

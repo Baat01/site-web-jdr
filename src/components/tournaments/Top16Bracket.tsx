@@ -1,5 +1,7 @@
 import { useMemo, useState } from 'react';
 import {
+  EyeOff,
+  Gamepad2,
   Loader2,
   RotateCcw,
   Settings2,
@@ -17,15 +19,18 @@ import type {
   TournamentDraftSlot,
   TournamentMatch,
   TournamentParticipant,
+  TournamentSmashLoadout,
 } from '../../types/database';
 import { PortraitImage } from '../orv/PortraitImage';
 import { NativeBracket } from './NativeBracket';
+import { SmashLoadoutModal } from './SmashLoadoutModal';
 
 interface Top16BracketProps {
   tournamentId: string;
   participants: TournamentParticipant[];
   slots: TournamentDraftSlot[];
   matches: TournamentMatch[];
+  smashLoadouts: TournamentSmashLoadout[];
   profiles: Profile[];
   onSelectParticipant?: (participant: TournamentParticipant) => void;
   onRefresh: () => void;
@@ -54,24 +59,43 @@ export function Top16Bracket({
   participants,
   slots,
   matches,
+  smashLoadouts,
   profiles,
   onSelectParticipant,
   onRefresh,
 }: Top16BracketProps) {
   const { isAdmin, isViewingAs, effectiveUserId } = useAuth();
+  const canEdit = isAdmin && !isViewingAs;
   const [busyId, setBusyId] = useState<string | null>(null);
   const [resetting, setResetting] = useState(false);
   const [showSlotConfig, setShowSlotConfig] = useState(false);
+  const [showGmSmashPanel, setShowGmSmashPanel] = useState(false);
+  const [smashTarget, setSmashTarget] = useState<TournamentParticipant | null>(null);
   const [adminForcedSlot, setAdminForcedSlot] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const top16Pool = useMemo(
     () =>
       participants.filter(
-        (p) => p.eliminated_at_stage_order === null || p.repeched_at_stage_order !== null,
+        (p) =>
+          p.is_lcq_wildcard ||
+          p.eliminated_at_stage_order === null ||
+          p.repeched_at_stage_order !== null,
       ),
     [participants],
   );
+
+  const smashLoadoutFor = (p: TournamentParticipant): TournamentSmashLoadout | null => {
+    const nameLow = p.display_name.trim().toLowerCase();
+    return (
+      smashLoadouts.find(
+        (sl) =>
+          (sl.participant_id && sl.participant_id === p.id) ||
+          (p.student_id && sl.student_id && sl.student_id === p.student_id) ||
+          sl.character_name.trim().toLowerCase() === nameLow,
+      ) ?? null
+    );
+  };
 
   const sortedSlots = useMemo(
     () => [...slots].sort((a, b) => a.pick_order - b.pick_order),
@@ -84,6 +108,16 @@ export function Top16Bracket({
   );
 
   const pickedCount = top16Pool.filter((p) => p.drafted_by_slot !== null).length;
+  const isDraftComplete = pickedCount >= 16;
+
+  // Après la draft (16 picks), cliquer un participant ouvre sa fiche Smash (avec bouton vers StudentModal/NpcModal)
+  const handleParticipantClick = (p: TournamentParticipant) => {
+    if (isDraftComplete) {
+      setSmashTarget(p);
+    } else {
+      onSelectParticipant?.(p);
+    }
+  };
   const activeTurnSlot = useMemo(() => {
     if (sortedSlots.length === 0 || undraftedPool.length === 0) return null;
     if (adminForcedSlot !== null) {
@@ -174,8 +208,16 @@ export function Top16Bracket({
             )}
           </div>
 
-          {isAdmin && (
+          {canEdit && (
             <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => setShowGmSmashPanel((v) => !v)}
+                className="orv-btn-ghost min-h-[44px] border-amber-400/35 px-3 py-1.5 text-xs text-amber-200 sm:min-h-0 sm:px-2.5 sm:py-1"
+              >
+                <Gamepad2 className="h-3.5 w-3.5 text-amber-300" />
+                Persos Smash (MJ)
+              </button>
               <button
                 type="button"
                 onClick={() => setShowSlotConfig((v) => !v)}
@@ -246,7 +288,7 @@ export function Top16Bracket({
                     <button
                       key={pick.id}
                       type="button"
-                      onClick={() => onSelectParticipant?.(pick)}
+                      onClick={() => handleParticipantClick(pick)}
                       className="flex w-full items-center justify-between rounded bg-black/35 px-2 py-1 text-left text-[11px] text-slate-200 transition hover:text-orv-cyan"
                     >
                       <span className="truncate">{pick.display_name}</span>
@@ -366,7 +408,7 @@ export function Top16Bracket({
                       {p.display_name}
                     </div>
                     <div className="truncate font-mono text-[10px] text-slate-400">
-                      {p.school_class || '—'}
+                      {p.is_lcq_wildcard ? 'Hors Top 32' : p.school_class || '—'}
                     </div>
                   </div>
                   {busyId === p.id && (
@@ -379,6 +421,61 @@ export function Top16Bracket({
         )}
       </div>
 
+      {/* Panneau MJ de préparation des personnages Smash (strictement invisible aux joueurs avant 16 picks) */}
+      {canEdit && showGmSmashPanel && (
+        <div className="space-y-3 rounded-xl border border-amber-400/35 bg-amber-500/5 p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 font-display text-sm font-bold uppercase tracking-wider text-amber-200">
+              <Gamepad2 className="h-4 w-4 text-amber-300" />
+              Gestion des personnages Smash (MJ)
+            </div>
+            {!isDraftComplete && (
+              <span className="inline-flex items-center gap-1 rounded border border-amber-400/40 bg-black/30 px-2 py-0.5 font-mono text-[10px] text-amber-200">
+                <EyeOff className="h-3 w-3" />
+                Masqué aux joueurs jusqu’à la fin de la draft ({pickedCount}/16)
+              </span>
+            )}
+          </div>
+
+          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+            {top16Pool.map((p) => {
+              const sl = smashLoadoutFor(p);
+              const hasData = Boolean(
+                sl && (sl.main_characters.length > 0 || sl.side_characters.length > 0),
+              );
+              return (
+                <button
+                  key={p.id}
+                  type="button"
+                  onClick={() => setSmashTarget(p)}
+                  className={`flex items-center justify-between gap-2 rounded-lg border px-3 py-2 text-left transition ${
+                    hasData
+                      ? 'border-orv-cyan/35 bg-[#040a1a]/80 hover:border-orv-cyan'
+                      : 'border-slate-700 bg-slate-950/60 hover:border-amber-400/60'
+                  }`}
+                >
+                  <div className="min-w-0">
+                    <div className="truncate font-display text-xs font-bold text-white">
+                      {p.display_name}
+                    </div>
+                    <div className="truncate font-mono text-[10px] text-slate-400">
+                      {hasData
+                        ? `Main : ${sl!.main_characters.join(', ') || '—'}`
+                        : 'Non renseigné'}
+                    </div>
+                  </div>
+                  <Gamepad2
+                    className={`h-3.5 w-3.5 shrink-0 ${
+                      hasData ? 'text-orv-cyan' : 'text-slate-600'
+                    }`}
+                  />
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       {/* Arbre Top 16 natif ORV */}
       <NativeBracket
         title="Tournoi Interclasse — Top 16"
@@ -387,9 +484,22 @@ export function Top16Bracket({
         slots={slots}
         roundMetaOverride={ROUND_LABELS}
         seedPairLabels={ROUND1_SEED_LABELS}
-        onSelectParticipant={onSelectParticipant}
+        onSelectParticipant={handleParticipantClick}
         onRefresh={onRefresh}
       />
+
+      {smashTarget && (
+        <SmashLoadoutModal
+          open={Boolean(smashTarget)}
+          tournamentId={tournamentId}
+          participant={smashTarget}
+          loadout={smashLoadoutFor(smashTarget)}
+          isDraftComplete={isDraftComplete}
+          onClose={() => setSmashTarget(null)}
+          onOpenProfile={onSelectParticipant}
+          onRefresh={onRefresh}
+        />
+      )}
     </div>
   );
 }

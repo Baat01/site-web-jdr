@@ -46,6 +46,7 @@ import type {
   TournamentGmNotes,
   TournamentMatch,
   TournamentParticipant,
+  TournamentSmashLoadout,
   TournamentStage,
   TournamentStatus,
 } from '../types/database';
@@ -76,6 +77,7 @@ export function TournamentsPage() {
   const [participants, setParticipants] = useState<TournamentParticipant[]>([]);
   const [slots, setSlots] = useState<TournamentDraftSlot[]>([]);
   const [matches, setMatches] = useState<TournamentMatch[]>([]);
+  const [smashLoadouts, setSmashLoadouts] = useState<TournamentSmashLoadout[]>([]);
   const [gmNotes, setGmNotes] = useState<TournamentGmNotes | null>(null);
 
   // Données partagées pour ouvrir directement les fiches élèves/PNJ depuis un arbre
@@ -151,6 +153,7 @@ export function TournamentsPage() {
       setParticipants(detail.participants);
       setSlots(detail.slots);
       setMatches(detail.matches);
+      setSmashLoadouts(detail.smashLoadouts);
 
       if (isAdmin && !isPreviewMode) {
         fetchTournamentGmNotes(selectedTournament.id)
@@ -441,6 +444,8 @@ export function TournamentsPage() {
                 slots={slots}
                 matches={matches}
                 students={students}
+                npcs={npcs}
+                smashLoadouts={smashLoadouts}
                 profiles={profiles}
                 onSelectParticipant={handleSelectParticipant}
                 onRefresh={() => {

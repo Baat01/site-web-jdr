@@ -337,6 +337,8 @@ export interface TournamentParticipant {
   avatar_url: string | null;
   eliminated_at_stage_order: number | null;
   repeched_at_stage_order: number | null;
+  entered_at_stage_order: number;
+  is_lcq_wildcard: boolean;
   seed: number | null;
   drafted_by_slot: number | null;
   smash_info: string | null;
@@ -374,6 +376,23 @@ export interface TournamentMatch {
   status: MatchStatus;
   forfeit_side: ForfeitSide;
   match_note: string | null;
+  updated_at: string;
+}
+
+export interface SmashSideCharacter {
+  name: string;
+  used: boolean;
+}
+
+export interface TournamentSmashLoadout {
+  id: string;
+  tournament_id: string;
+  participant_id: string | null;
+  student_id: string | null;
+  character_name: string;
+  main_characters: string[];
+  side_characters: SmashSideCharacter[];
+  created_at: string;
   updated_at: string;
 }
 

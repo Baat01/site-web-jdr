@@ -592,9 +592,11 @@ function main() {
       avatar_url: opts.noPortrait ? null : (stu?.avatar_url ?? getPortrait(displayName)),
       eliminated_at_stage_order: null,
       repeched_at_stage_order: null,
+      entered_at_stage_order: 0,
+      is_lcq_wildcard: false,
       seed: opts.seed ?? null,
       drafted_by_slot: null,
-      smash_info: opts.smashInfo ?? null,
+      smash_info: null,
       created_at: '2026-01-01T00:00:00.000Z',
       updated_at: '2026-01-01T00:00:00.000Z',
     };
@@ -660,6 +662,27 @@ function main() {
   const classABuilt = buildSeededBracketData(classASeed, classATid, 'preview-ca');
   const classAvsKBuilt = buildSeededBracketData(classAvsKSeed, classAvsKTid, 'preview-avsk');
   previewTournamentParticipants.push(...classABuilt.parts, ...classAvsKBuilt.parts);
+
+  // 15 fiches Smash validées (Illisio, Kayn, Lios volontairement absents)
+  const previewTournamentSmashLoadouts = (interclasseSeed.smashLoadouts ?? []).map((sl, idx) => {
+    const matchedPart = previewTournamentParticipants.find(
+      (p) =>
+        p.tournament_id === interclasseTid &&
+        p.display_name.toLowerCase() === sl.character_name.toLowerCase(),
+    );
+    const matchedStu = sl.student_slug ? studentBySlug.get(sl.student_slug) : undefined;
+    return {
+      id: `preview-smash-${idx + 1}`,
+      tournament_id: interclasseTid,
+      participant_id: matchedPart?.id ?? null,
+      student_id: matchedStu?.id ?? null,
+      character_name: sl.character_name,
+      main_characters: sl.main_characters,
+      side_characters: sl.side_characters,
+      created_at: '2026-01-01T00:00:00.000Z',
+      updated_at: '2026-01-01T00:00:00.000Z',
+    };
+  });
 
   const previewTournamentSlots = interclasseSeed.draftSlots.map((sl) => ({
     id: `preview-slot-${sl.slot_number}`,
@@ -1221,6 +1244,7 @@ Vers midi, les cloches résonnèrent au loin. Il nota une dernière ligne dans l
     previewTournamentParticipants,
     previewTournamentSlots,
     previewTournamentMatches,
+    previewTournamentSmashLoadouts,
     previewCharacterSheets,
     previewPortraitLookup,
     previewEntityNotes,
@@ -1283,6 +1307,7 @@ import type {
   TournamentDraftSlot,
   TournamentMatch,
   TournamentParticipant,
+  TournamentSmashLoadout,
   TournamentStage,
 } from '../types/database';
 
@@ -1317,6 +1342,8 @@ export const PREVIEW_TOURNAMENT_PARTICIPANTS: TournamentParticipant[] = ${JSON.s
 export const PREVIEW_TOURNAMENT_SLOTS: TournamentDraftSlot[] = ${JSON.stringify(previewTournamentSlots, null, 2)};
 
 export const PREVIEW_TOURNAMENT_MATCHES: TournamentMatch[] = ${JSON.stringify(previewTournamentMatches, null, 2)};
+
+export const PREVIEW_TOURNAMENT_SMASH_LOADOUTS: TournamentSmashLoadout[] = ${JSON.stringify(previewTournamentSmashLoadouts, null, 2)};
 
 export const PREVIEW_CHARACTER_SHEETS: CharacterSheetRecord[] = ${JSON.stringify(previewCharacterSheets, null, 2)};
 

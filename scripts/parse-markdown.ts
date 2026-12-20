@@ -247,6 +247,12 @@ export interface ParsedTournamentSeed {
     smash_info: string | null;
   }[];
   matches?: ParsedTournamentMatchSeed[];
+  smashLoadouts?: {
+    character_name: string;
+    student_slug: string | null;
+    main_characters: string[];
+    side_characters: { name: string; used: boolean }[];
+  }[];
   draftSlots: {
     slot_number: number;
     slot_name: string;
@@ -2322,37 +2328,38 @@ export function buildTournamentsSeedData(students: ParsedStudent[]): ParsedTourn
   }
 
   // Les 32 qualifiés officiels listés dans "Tournois Interclasse"
-  const raw32: { name: string; cls: string; smash?: string }[] = [
+  // Anti-spoiler : smash_info reste NULL en public ; les fiches Smash sont stockées dans tournament_smash_loadouts
+  const raw32: { name: string; cls: string }[] = [
     // Classe A (7)
-    { name: 'Admond', cls: 'Classe A', smash: 'Pyra/Mythra (Zelda, Young Link)' },
-    { name: 'Stath', cls: 'Classe A', smash: 'Marth (Corrin, Sora)' },
+    { name: 'Admond', cls: 'Classe A' },
+    { name: 'Stath', cls: 'Classe A' },
     { name: 'Strix', cls: 'Classe A' },
-    { name: 'Etsuko', cls: 'Classe A', smash: 'Wolf (Félinferno, Captain Falcon)' },
-    { name: 'Kayn', cls: 'Classe A', smash: 'Link Cartoon / Héros / Meta Knight / Roy / Pythra' },
-    { name: 'Lios', cls: 'Classe A', smash: 'Shulk / Kazuya / Terry / Bayonetta / Lucario' },
+    { name: 'Etsuko', cls: 'Classe A' },
+    { name: 'Kayn', cls: 'Classe A' },
+    { name: 'Lios', cls: 'Classe A' },
     { name: 'Illisio', cls: 'Classe A' },
     // Classe K (5)
-    { name: 'Isana', cls: 'Classe K', smash: 'Joker (Bayonetta, Corrin)' },
-    { name: 'Yataro', cls: 'Classe K', smash: 'Sephiroth (Cloud, Meta Knight)' },
-    { name: 'Reinhold', cls: 'Classe K', smash: 'Chrom (Ike, Link)' },
+    { name: 'Isana', cls: 'Classe K' },
+    { name: 'Yataro', cls: 'Classe K' },
+    { name: 'Reinhold', cls: 'Classe K' },
     { name: 'Goro', cls: 'Classe K' },
-    { name: 'Yuuki', cls: 'Classe K', smash: 'Mr. Game&Watch (Kirby, Pac-man)' },
+    { name: 'Yuuki', cls: 'Classe K' },
     // Classe J (3)
-    { name: 'Gojelion', cls: 'Classe J', smash: 'Mewtwo (Palutena, Bayonetta)' },
+    { name: 'Gojelion', cls: 'Classe J' },
     { name: 'Yugo', cls: 'Classe J' },
     { name: 'Nohara', cls: 'Classe J' },
     // Classe M (3)
-    { name: 'Lumen', cls: 'Classe M', smash: 'Daraen (Zelda, Palutena)' },
+    { name: 'Lumen', cls: 'Classe M' },
     { name: 'Thalara', cls: 'Classe M' },
     { name: 'Kaïren', cls: 'Classe M' },
     // Classe I (3)
-    { name: 'Noctarys', cls: 'Classe I', smash: 'Samus (Byleth, Shulk)' },
+    { name: 'Noctarys', cls: 'Classe I' },
     { name: 'Shiruku', cls: 'Classe I' },
     { name: 'Kaetsune', cls: 'Classe I' },
     // Classe T (4)
     { name: 'Elyor', cls: 'Classe T' },
     { name: 'Serenya', cls: 'Classe T' },
-    { name: 'Yuron', cls: 'Classe T', smash: 'Héros (Lucas, Zelda)' },
+    { name: 'Yuron', cls: 'Classe T' },
     { name: 'Kairu', cls: 'Classe T' },
     // Classe S (3)
     { name: 'Yujirou', cls: 'Classe S' },
@@ -2372,7 +2379,43 @@ export function buildTournamentsSeedData(students: ParsedStudent[]): ParsedTourn
       student_slug: stu?.slug ?? null,
       school_class: stu?.school_class ?? entry.cls,
       rank: stu?.rank ?? null,
-      smash_info: entry.smash ?? null,
+      smash_info: null,
+    };
+  });
+
+  // 15 fiches Smash validées (Illisio, Kayn et Lios volontairement laissés vides)
+  const rawSmashLoadouts: {
+    name: string;
+    lookup?: string;
+    main: string[];
+    sides: string[];
+  }[] = [
+    // 12 élèves du Top 32
+    { name: 'Isana', main: ['Joker'], sides: ['Bayonetta', 'Corrin'] },
+    { name: 'Yuuki', main: ['Mr. Game & Watch'], sides: ['Kirby', 'Pac-Man'] },
+    { name: 'Tobi', main: ['Kazuya'], sides: ['Ryu', 'Banjo & Kazooie'] },
+    { name: 'Gojelion', main: ['Mewtwo'], sides: ['Palutena', 'Bayonetta'] },
+    { name: 'Yataro', main: ['Sephiroth'], sides: ['Cloud', 'Meta Knight'] },
+    { name: 'Lumen', main: ['Daraen'], sides: ['Zelda', 'Palutena'] },
+    { name: 'Noctarys', main: ['Samus'], sides: ['Byleth', 'Shulk'] },
+    { name: 'Yuron', main: ['Héros'], sides: ['Lucas', 'Zelda'] },
+    { name: 'Admond Traphine', lookup: 'Admond', main: ['Pyra/Mythra'], sides: ['Zelda', 'Young Link'] },
+    { name: 'Stath', main: ['Marth'], sides: ['Corrin', 'Sora'] },
+    { name: 'Reinhold', main: ['Chrom'], sides: ['Ike', 'Link'] },
+    { name: 'Etsuko', main: ['Wolf'], sides: ['Félinferno', 'Captain Falcon'] },
+    // 3 candidats hors Top 32 (auto-rattachés s'ils sont repêchés en LCQ)
+    { name: 'Mahiru Hiruma', lookup: 'Mahiru', main: ['Rosalina & Luma'], sides: ['Bayonetta', 'Ice Climbers'] },
+    { name: 'Akifumi', main: ['Roy'], sides: ['Pyra/Mythra', 'Sora'] },
+    { name: 'Alexander', main: ['Fox'], sides: ['Lucario', 'Little Mac'] },
+  ];
+
+  const interclasseSmashLoadouts = rawSmashLoadouts.map((entry) => {
+    const stu = resolveStu(entry.lookup ?? entry.name);
+    return {
+      character_name: entry.name,
+      student_slug: stu?.slug ?? null,
+      main_characters: entry.main,
+      side_characters: entry.sides.map((name) => ({ name, used: false })),
     };
   });
 
@@ -2490,15 +2533,15 @@ export function buildTournamentsSeedData(students: ParsedStudent[]): ParsedTourn
     { round_number: 1, match_number: 7, round_label: 'Huitièmes de Finale', participant_a_seed: 3, participant_b_seed: 14, winner_seed: 3, score_a: 1, score_b: 0, status: 'completed', forfeit_side: null, match_note: null },
     { round_number: 1, match_number: 8, round_label: 'Huitièmes de Finale', participant_a_seed: 6, participant_b_seed: 11, winner_seed: 6, score_a: 1, score_b: 0, status: 'completed', forfeit_side: null, match_note: null },
     // Tour 2 — Quarts de finale (4 matchs)
-    { round_number: 2, match_number: 1, round_label: 'Quarts de Finale', participant_a_seed: 1, participant_b_seed: 8, winner_seed: 8, score_a: 0, score_b: 1, status: 'completed', forfeit_side: null, match_note: null },
+    { round_number: 2, match_number: 1, round_label: 'Quarts de Finale', participant_a_seed: 1, participant_b_seed: 8, winner_seed: null, score_a: null, score_b: null, status: 'double_forfeit', forfeit_side: 'both', match_note: 'Double élimination — Goro et Admond éliminés tous les deux' },
     { round_number: 2, match_number: 2, round_label: 'Quarts de Finale', participant_a_seed: 13, participant_b_seed: 5, winner_seed: 13, score_a: 1, score_b: 0, status: 'completed', forfeit_side: null, match_note: null },
     { round_number: 2, match_number: 3, round_label: 'Quarts de Finale', participant_a_seed: 15, participant_b_seed: 10, winner_seed: 10, score_a: 0, score_b: 1, status: 'completed', forfeit_side: null, match_note: null },
     { round_number: 2, match_number: 4, round_label: 'Quarts de Finale', participant_a_seed: 3, participant_b_seed: 6, winner_seed: 3, score_a: 1, score_b: 0, status: 'completed', forfeit_side: null, match_note: null },
     // Tour 3 — Demi-finales (2 matchs)
-    { round_number: 3, match_number: 1, round_label: 'Demi-Finales', participant_a_seed: 8, participant_b_seed: 13, winner_seed: null, score_a: null, score_b: null, status: 'double_forfeit', forfeit_side: 'both', match_note: 'Admond absent · Reinhold abandon/forfait' },
-    { round_number: 3, match_number: 2, round_label: 'Demi-Finales', participant_a_seed: 10, participant_b_seed: 3, winner_seed: 10, score_a: 1, score_b: 0, status: 'completed', forfeit_side: null, match_note: null },
+    { round_number: 3, match_number: 1, round_label: 'Demi-Finales', participant_a_seed: 3, participant_b_seed: 13, winner_seed: 3, score_a: 1, score_b: 0, status: 'completed', forfeit_side: null, match_note: 'Changement d’arbre suite à la double élimination Goro / Admond' },
+    { round_number: 3, match_number: 2, round_label: 'Demi-Finales', participant_a_seed: 10, participant_b_seed: null, winner_seed: 10, score_a: null, score_b: null, status: 'forfeit', forfeit_side: 'b', match_note: 'Bye — Accès direct en finale suite à la double élimination Goro / Admond' },
     // Tour 4 — Finale
-    { round_number: 4, match_number: 1, round_label: 'Finale', participant_a_seed: 10, participant_b_seed: null, winner_seed: 10, score_a: null, score_b: null, status: 'forfeit', forfeit_side: 'b', match_note: 'Victoire par forfait — la demi-finale Kayn vs Yataro a fait office de finale' },
+    { round_number: 4, match_number: 1, round_label: 'Finale', participant_a_seed: 10, participant_b_seed: 3, winner_seed: 10, score_a: 1, score_b: 0, status: 'completed', forfeit_side: null, match_note: 'Finale interrompue par l’irruption d’un chat dans l’arène — Yataro quitte le combat, victoire de Kayn' },
   ];
 
   return [
@@ -2528,7 +2571,7 @@ export function buildTournamentsSeedData(students: ParsedStudent[]): ParsedTourn
         "Affrontement officiel opposant les 8 représentants de la Classe A à la Classe K. La tête d'affiche de la Classe K (Isana) était absente pour cause de maladie et remplacée par Raelyn.\n\nRécompense du vainqueur : une faveur d'un professeur de l'académie.",
       challonge_url: 'https://challonge.com/vtd7w58u/module',
       official_note:
-        '1re demi-finale : Admond était absent et Reinhold a déclaré forfait/abandon. Kayn a remporté l’autre demi-finale face à Yataro puis le tournoi par forfait en finale. Isana (Classe K) était absent car malade, remplacé par Raelyn.',
+        'Quart de finale #1 : double élimination entre Goro et Admond Traphine. L’arbre a été réorganisé en demi-finale : Yataro a battu Reinhold (1–0) tandis que Kayn est passé directement en finale (Bye), avant de remporter la finale face à Yataro (interrompue par un chat dans l’arène). Isana (Classe K) était absent car malade, remplacé par Raelyn.',
       is_interactive: false,
       display_order: 2,
       gm_secret_notes:
@@ -2598,9 +2641,9 @@ export function buildTournamentsSeedData(students: ParsedStudent[]): ParsedTourn
           title: 'Épreuve 3 — Kirby Air Riders (LCQ)',
           stage_type: 'repechage',
           description:
-            'Épreuve de rattrapage (Last Chance Qualifier) offrant les 4 dernières places pour compléter le Top 16.',
+            'Épreuve de rattrapage (Last Chance Qualifier) ouverte à tous — éliminés des Épreuves 1 & 2 ainsi que candidats hors Top 32 — pour les 4 dernières places du Top 16.',
           rules_markdown:
-            '- **Places à repêcher :** 4 élèves (12 qualifiés directs + 4 repêchés = **16 finalistes**).\n- **Phase 1 :** 3 lobbies de 6 joueurs — les 2 derniers de chaque lobby sont éliminés.\n- **Phase 2 :** 2 lobbies de 6 joueurs — le **Top 2 de chaque lobby** est qualifié pour le Top 16 !',
+            '- **Places à repêcher :** 4 candidats (12 qualifiés directs + 4 repêchés = **16 finalistes**).\n- **Ouvert à tous :** les élèves éliminés à *Roaring Knight* ou *MK Worlds*, **ainsi que** n’importe quel candidat hors Top 32 (élève, PNJ ou participant ajouté à la volée par le MJ).\n- **Phase 1 :** 3 lobbies de 6 joueurs — les 2 derniers de chaque lobby sont éliminés.\n- **Phase 2 :** 2 lobbies de 6 joueurs — le **Top 2 de chaque lobby** est qualifié pour le Top 16 !',
           target_eliminations: null,
           target_repicks: 4,
           is_visible_to_players: false,
@@ -2620,6 +2663,7 @@ export function buildTournamentsSeedData(students: ParsedStudent[]): ParsedTourn
         },
       ],
       participants: interclasseParticipants,
+      smashLoadouts: interclasseSmashLoadouts,
       draftSlots: [
         { slot_number: 1, slot_name: 'Baptiste (MJ)', slot_color: '#fbbf24', pick_order: 1, seed_positions: [1, 7, 12, 14] },
         { slot_number: 2, slot_name: 'Kylian (Illisio)', slot_color: '#a78bfa', pick_order: 2, seed_positions: [2, 5, 11, 16] },

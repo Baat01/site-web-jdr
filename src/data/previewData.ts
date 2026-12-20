@@ -20,6 +20,7 @@ import type {
   TournamentDraftSlot,
   TournamentMatch,
   TournamentParticipant,
+  TournamentSmashLoadout,
   TournamentStage,
 } from '../types/database';
 
@@ -2783,7 +2784,7 @@ export const PREVIEW_TOURNAMENTS: Tournament[] = [
     "description": "Affrontement officiel opposant les 8 représentants de la Classe A à la Classe K. La tête d'affiche de la Classe K (Isana) était absente pour cause de maladie et remplacée par Raelyn.\n\nRécompense du vainqueur : une faveur d'un professeur de l'académie.",
     "banner_url": null,
     "challonge_url": "https://challonge.com/vtd7w58u/module",
-    "official_note": "1re demi-finale : Admond était absent et Reinhold a déclaré forfait/abandon. Kayn a remporté l’autre demi-finale face à Yataro puis le tournoi par forfait en finale. Isana (Classe K) était absent car malade, remplacé par Raelyn.",
+    "official_note": "Quart de finale #1 : double élimination entre Goro et Admond Traphine. L’arbre a été réorganisé en demi-finale : Yataro a battu Reinhold (1–0) tandis que Kayn est passé directement en finale (Bye), avant de remporter la finale face à Yataro (interrompue par un chat dans l’arène). Isana (Classe K) était absent car malade, remplacé par Raelyn.",
     "is_interactive": false,
     "is_visible_to_players": true,
     "current_stage_index": 0,
@@ -2883,8 +2884,8 @@ export const PREVIEW_TOURNAMENT_STAGES: TournamentStage[] = [
     "slug": "kirby-air-riders-lcq",
     "title": "Épreuve 3 — Kirby Air Riders (LCQ)",
     "stage_type": "repechage",
-    "description": "Épreuve de rattrapage (Last Chance Qualifier) offrant les 4 dernières places pour compléter le Top 16.",
-    "rules_markdown": "- **Places à repêcher :** 4 élèves (12 qualifiés directs + 4 repêchés = **16 finalistes**).\n- **Phase 1 :** 3 lobbies de 6 joueurs — les 2 derniers de chaque lobby sont éliminés.\n- **Phase 2 :** 2 lobbies de 6 joueurs — le **Top 2 de chaque lobby** est qualifié pour le Top 16 !",
+    "description": "Épreuve de rattrapage (Last Chance Qualifier) ouverte à tous — éliminés des Épreuves 1 & 2 ainsi que candidats hors Top 32 — pour les 4 dernières places du Top 16.",
+    "rules_markdown": "- **Places à repêcher :** 4 candidats (12 qualifiés directs + 4 repêchés = **16 finalistes**).\n- **Ouvert à tous :** les élèves éliminés à *Roaring Knight* ou *MK Worlds*, **ainsi que** n’importe quel candidat hors Top 32 (élève, PNJ ou participant ajouté à la volée par le MJ).\n- **Phase 1 :** 3 lobbies de 6 joueurs — les 2 derniers de chaque lobby sont éliminés.\n- **Phase 2 :** 2 lobbies de 6 joueurs — le **Top 2 de chaque lobby** est qualifié pour le Top 16 !",
     "image_url": null,
     "target_eliminations": null,
     "target_repicks": 4,
@@ -2922,9 +2923,11 @@ export const PREVIEW_TOURNAMENT_PARTICIPANTS: TournamentParticipant[] = [
     "avatar_url": "images/portraits/admond-traphine.webp",
     "eliminated_at_stage_order": null,
     "repeched_at_stage_order": null,
+    "entered_at_stage_order": 0,
+    "is_lcq_wildcard": false,
     "seed": null,
     "drafted_by_slot": null,
-    "smash_info": "Pyra/Mythra (Zelda, Young Link)",
+    "smash_info": null,
     "created_at": "2026-01-01T00:00:00.000Z",
     "updated_at": "2026-01-01T00:00:00.000Z"
   },
@@ -2939,9 +2942,11 @@ export const PREVIEW_TOURNAMENT_PARTICIPANTS: TournamentParticipant[] = [
     "avatar_url": "https://static.wikia.nocookie.net/academys-genius-swordmaster/images/a/a9/Shullifen_de_Gracia_Manhwa.jpg/revision/latest/scale-to-width/360?cb=20231104155420",
     "eliminated_at_stage_order": null,
     "repeched_at_stage_order": null,
+    "entered_at_stage_order": 0,
+    "is_lcq_wildcard": false,
     "seed": null,
     "drafted_by_slot": null,
-    "smash_info": "Marth (Corrin, Sora)",
+    "smash_info": null,
     "created_at": "2026-01-01T00:00:00.000Z",
     "updated_at": "2026-01-01T00:00:00.000Z"
   },
@@ -2956,6 +2961,8 @@ export const PREVIEW_TOURNAMENT_PARTICIPANTS: TournamentParticipant[] = [
     "avatar_url": "https://static.wikia.nocookie.net/mairimashita-irumakun/images/b/b3/Sabnock-sabro-171060.jpg/revision/latest/scale-to-width/360?cb=20200113130613",
     "eliminated_at_stage_order": null,
     "repeched_at_stage_order": null,
+    "entered_at_stage_order": 0,
+    "is_lcq_wildcard": false,
     "seed": null,
     "drafted_by_slot": null,
     "smash_info": null,
@@ -2973,9 +2980,11 @@ export const PREVIEW_TOURNAMENT_PARTICIPANTS: TournamentParticipant[] = [
     "avatar_url": "https://images-ng.pixai.art/images/orig/58cf61d2-68e5-4711-bed3-f7a368633db7",
     "eliminated_at_stage_order": null,
     "repeched_at_stage_order": null,
+    "entered_at_stage_order": 0,
+    "is_lcq_wildcard": false,
     "seed": null,
     "drafted_by_slot": null,
-    "smash_info": "Wolf (Félinferno, Captain Falcon)",
+    "smash_info": null,
     "created_at": "2026-01-01T00:00:00.000Z",
     "updated_at": "2026-01-01T00:00:00.000Z"
   },
@@ -2990,9 +2999,11 @@ export const PREVIEW_TOURNAMENT_PARTICIPANTS: TournamentParticipant[] = [
     "avatar_url": "images/portraits/kayn.webp",
     "eliminated_at_stage_order": null,
     "repeched_at_stage_order": null,
+    "entered_at_stage_order": 0,
+    "is_lcq_wildcard": false,
     "seed": null,
     "drafted_by_slot": null,
-    "smash_info": "Link Cartoon / Héros / Meta Knight / Roy / Pythra",
+    "smash_info": null,
     "created_at": "2026-01-01T00:00:00.000Z",
     "updated_at": "2026-01-01T00:00:00.000Z"
   },
@@ -3007,9 +3018,11 @@ export const PREVIEW_TOURNAMENT_PARTICIPANTS: TournamentParticipant[] = [
     "avatar_url": "images/portraits/lios.webp",
     "eliminated_at_stage_order": null,
     "repeched_at_stage_order": null,
+    "entered_at_stage_order": 0,
+    "is_lcq_wildcard": false,
     "seed": null,
     "drafted_by_slot": null,
-    "smash_info": "Shulk / Kazuya / Terry / Bayonetta / Lucario",
+    "smash_info": null,
     "created_at": "2026-01-01T00:00:00.000Z",
     "updated_at": "2026-01-01T00:00:00.000Z"
   },
@@ -3024,6 +3037,8 @@ export const PREVIEW_TOURNAMENT_PARTICIPANTS: TournamentParticipant[] = [
     "avatar_url": "images/portraits/illisio.webp",
     "eliminated_at_stage_order": null,
     "repeched_at_stage_order": null,
+    "entered_at_stage_order": 0,
+    "is_lcq_wildcard": false,
     "seed": null,
     "drafted_by_slot": null,
     "smash_info": null,
@@ -3041,9 +3056,11 @@ export const PREVIEW_TOURNAMENT_PARTICIPANTS: TournamentParticipant[] = [
     "avatar_url": "https://i.pinimg.com/736x/79/30/ea/7930ea1507cd5437ac0329b94cad7ffb.jpg",
     "eliminated_at_stage_order": null,
     "repeched_at_stage_order": null,
+    "entered_at_stage_order": 0,
+    "is_lcq_wildcard": false,
     "seed": null,
     "drafted_by_slot": null,
-    "smash_info": "Joker (Bayonetta, Corrin)",
+    "smash_info": null,
     "created_at": "2026-01-01T00:00:00.000Z",
     "updated_at": "2026-01-01T00:00:00.000Z"
   },
@@ -3058,9 +3075,11 @@ export const PREVIEW_TOURNAMENT_PARTICIPANTS: TournamentParticipant[] = [
     "avatar_url": "https://i1.sndcdn.com/artworks-000112654705-5jv8xg-t500x500.jpg",
     "eliminated_at_stage_order": null,
     "repeched_at_stage_order": null,
+    "entered_at_stage_order": 0,
+    "is_lcq_wildcard": false,
     "seed": null,
     "drafted_by_slot": null,
-    "smash_info": "Sephiroth (Cloud, Meta Knight)",
+    "smash_info": null,
     "created_at": "2026-01-01T00:00:00.000Z",
     "updated_at": "2026-01-01T00:00:00.000Z"
   },
@@ -3075,9 +3094,11 @@ export const PREVIEW_TOURNAMENT_PARTICIPANTS: TournamentParticipant[] = [
     "avatar_url": "images/portraits/reinhold-leukos.webp",
     "eliminated_at_stage_order": null,
     "repeched_at_stage_order": null,
+    "entered_at_stage_order": 0,
+    "is_lcq_wildcard": false,
     "seed": null,
     "drafted_by_slot": null,
-    "smash_info": "Chrom (Ike, Link)",
+    "smash_info": null,
     "created_at": "2026-01-01T00:00:00.000Z",
     "updated_at": "2026-01-01T00:00:00.000Z"
   },
@@ -3092,6 +3113,8 @@ export const PREVIEW_TOURNAMENT_PARTICIPANTS: TournamentParticipant[] = [
     "avatar_url": "https://static.wikia.nocookie.net/k-anime/images/d/dc/Sukuna_Gojo_K_fanclan_profile.jpg/revision/latest?cb=20220610195425",
     "eliminated_at_stage_order": null,
     "repeched_at_stage_order": null,
+    "entered_at_stage_order": 0,
+    "is_lcq_wildcard": false,
     "seed": null,
     "drafted_by_slot": null,
     "smash_info": null,
@@ -3109,9 +3132,11 @@ export const PREVIEW_TOURNAMENT_PARTICIPANTS: TournamentParticipant[] = [
     "avatar_url": "https://i.pinimg.com/736x/3c/06/43/3c0643347dcf210f57137bfa6074b836.jpg",
     "eliminated_at_stage_order": null,
     "repeched_at_stage_order": null,
+    "entered_at_stage_order": 0,
+    "is_lcq_wildcard": false,
     "seed": null,
     "drafted_by_slot": null,
-    "smash_info": "Mr. Game&Watch (Kirby, Pac-man)",
+    "smash_info": null,
     "created_at": "2026-01-01T00:00:00.000Z",
     "updated_at": "2026-01-01T00:00:00.000Z"
   },
@@ -3126,9 +3151,11 @@ export const PREVIEW_TOURNAMENT_PARTICIPANTS: TournamentParticipant[] = [
     "avatar_url": "images/portraits/gojelion.webp",
     "eliminated_at_stage_order": null,
     "repeched_at_stage_order": null,
+    "entered_at_stage_order": 0,
+    "is_lcq_wildcard": false,
     "seed": null,
     "drafted_by_slot": null,
-    "smash_info": "Mewtwo (Palutena, Bayonetta)",
+    "smash_info": null,
     "created_at": "2026-01-01T00:00:00.000Z",
     "updated_at": "2026-01-01T00:00:00.000Z"
   },
@@ -3143,6 +3170,8 @@ export const PREVIEW_TOURNAMENT_PARTICIPANTS: TournamentParticipant[] = [
     "avatar_url": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSaXbqjJOO0wFMh2dSqQmF3uBNQAKFpPrYfWw&s",
     "eliminated_at_stage_order": null,
     "repeched_at_stage_order": null,
+    "entered_at_stage_order": 0,
+    "is_lcq_wildcard": false,
     "seed": null,
     "drafted_by_slot": null,
     "smash_info": null,
@@ -3160,6 +3189,8 @@ export const PREVIEW_TOURNAMENT_PARTICIPANTS: TournamentParticipant[] = [
     "avatar_url": "https://otakusnotes.com/wp-content/uploads/2023/09/nobara-in-jujutsu-kaisen_Power-Of-Nobara-Kugisaki-in-Jujutsu-Kaisen.webp",
     "eliminated_at_stage_order": null,
     "repeched_at_stage_order": null,
+    "entered_at_stage_order": 0,
+    "is_lcq_wildcard": false,
     "seed": null,
     "drafted_by_slot": null,
     "smash_info": null,
@@ -3177,9 +3208,11 @@ export const PREVIEW_TOURNAMENT_PARTICIPANTS: TournamentParticipant[] = [
     "avatar_url": "https://static.wikia.nocookie.net/magi/images/f/f6/Aladdin_Final_Arc.png/revision/latest?cb=20161109210606",
     "eliminated_at_stage_order": null,
     "repeched_at_stage_order": null,
+    "entered_at_stage_order": 0,
+    "is_lcq_wildcard": false,
     "seed": null,
     "drafted_by_slot": null,
-    "smash_info": "Daraen (Zelda, Palutena)",
+    "smash_info": null,
     "created_at": "2026-01-01T00:00:00.000Z",
     "updated_at": "2026-01-01T00:00:00.000Z"
   },
@@ -3194,6 +3227,8 @@ export const PREVIEW_TOURNAMENT_PARTICIPANTS: TournamentParticipant[] = [
     "avatar_url": "https://static.wikia.nocookie.net/magi/images/b/b7/Morgiana_%27s_2nd_Household_Vessel_in_anime.png/revision/latest?cb=20150723151429&path-prefix=fr",
     "eliminated_at_stage_order": null,
     "repeched_at_stage_order": null,
+    "entered_at_stage_order": 0,
+    "is_lcq_wildcard": false,
     "seed": null,
     "drafted_by_slot": null,
     "smash_info": null,
@@ -3211,6 +3246,8 @@ export const PREVIEW_TOURNAMENT_PARTICIPANTS: TournamentParticipant[] = [
     "avatar_url": "https://static.wikia.nocookie.net/magi-labyrinthofmagic/images/b/b0/Hakuryuu_anime.png/revision/latest?cb=20201031011759",
     "eliminated_at_stage_order": null,
     "repeched_at_stage_order": null,
+    "entered_at_stage_order": 0,
+    "is_lcq_wildcard": false,
     "seed": null,
     "drafted_by_slot": null,
     "smash_info": null,
@@ -3228,9 +3265,11 @@ export const PREVIEW_TOURNAMENT_PARTICIPANTS: TournamentParticipant[] = [
     "avatar_url": "https://static.wikia.nocookie.net/mahouka-koukou-no-rettousei/images/d/de/Screenshot_2018-01-25-21-59-30-1.png/revision/latest?cb=20180126164734",
     "eliminated_at_stage_order": null,
     "repeched_at_stage_order": null,
+    "entered_at_stage_order": 0,
+    "is_lcq_wildcard": false,
     "seed": null,
     "drafted_by_slot": null,
-    "smash_info": "Samus (Byleth, Shulk)",
+    "smash_info": null,
     "created_at": "2026-01-01T00:00:00.000Z",
     "updated_at": "2026-01-01T00:00:00.000Z"
   },
@@ -3245,6 +3284,8 @@ export const PREVIEW_TOURNAMENT_PARTICIPANTS: TournamentParticipant[] = [
     "avatar_url": "https://static.wikia.nocookie.net/mahouka-koukou-no-rettousei/images/0/03/ShizukuKitayama.png/revision/latest?cb=20140510004145",
     "eliminated_at_stage_order": null,
     "repeched_at_stage_order": null,
+    "entered_at_stage_order": 0,
+    "is_lcq_wildcard": false,
     "seed": null,
     "drafted_by_slot": null,
     "smash_info": null,
@@ -3262,6 +3303,8 @@ export const PREVIEW_TOURNAMENT_PARTICIPANTS: TournamentParticipant[] = [
     "avatar_url": "https://static.wikia.nocookie.net/mahouka-koukou-no-rettousei/images/3/3b/Chiba_Erika_Novel.png/revision/latest?cb=20160101145249",
     "eliminated_at_stage_order": null,
     "repeched_at_stage_order": null,
+    "entered_at_stage_order": 0,
+    "is_lcq_wildcard": false,
     "seed": null,
     "drafted_by_slot": null,
     "smash_info": null,
@@ -3279,6 +3322,8 @@ export const PREVIEW_TOURNAMENT_PARTICIPANTS: TournamentParticipant[] = [
     "avatar_url": "https://rukminim2.flixcart.com/image/850/1000/jxf05u80/poster/r/t/f/medium-and-anime-twin-star-exorcists-benio-adashino-rokuro-original-imaf9h2v4nvphxzr.jpeg?q=90&crop=false",
     "eliminated_at_stage_order": null,
     "repeched_at_stage_order": null,
+    "entered_at_stage_order": 0,
+    "is_lcq_wildcard": false,
     "seed": null,
     "drafted_by_slot": null,
     "smash_info": null,
@@ -3296,6 +3341,8 @@ export const PREVIEW_TOURNAMENT_PARTICIPANTS: TournamentParticipant[] = [
     "avatar_url": "images/portraits/serenya.webp",
     "eliminated_at_stage_order": null,
     "repeched_at_stage_order": null,
+    "entered_at_stage_order": 0,
+    "is_lcq_wildcard": false,
     "seed": null,
     "drafted_by_slot": null,
     "smash_info": null,
@@ -3313,9 +3360,11 @@ export const PREVIEW_TOURNAMENT_PARTICIPANTS: TournamentParticipant[] = [
     "avatar_url": "https://imgsrv.crunchyroll.com/cdn-cgi/image/fit=contain,format=auto,quality=70,width=1200,height=675/catalog/crunchyroll/55732548dbae36939ae045b844a89906.jpg",
     "eliminated_at_stage_order": null,
     "repeched_at_stage_order": null,
+    "entered_at_stage_order": 0,
+    "is_lcq_wildcard": false,
     "seed": null,
     "drafted_by_slot": null,
-    "smash_info": "Héros (Lucas, Zelda)",
+    "smash_info": null,
     "created_at": "2026-01-01T00:00:00.000Z",
     "updated_at": "2026-01-01T00:00:00.000Z"
   },
@@ -3330,6 +3379,8 @@ export const PREVIEW_TOURNAMENT_PARTICIPANTS: TournamentParticipant[] = [
     "avatar_url": "https://imgsrv.crunchyroll.com/cdn-cgi/image/fit=contain,format=auto,quality=70,width=1200,height=675/catalog/crunchyroll/ba7bb4a491315f662429566510d6b1b1.jpg",
     "eliminated_at_stage_order": null,
     "repeched_at_stage_order": null,
+    "entered_at_stage_order": 0,
+    "is_lcq_wildcard": false,
     "seed": null,
     "drafted_by_slot": null,
     "smash_info": null,
@@ -3347,6 +3398,8 @@ export const PREVIEW_TOURNAMENT_PARTICIPANTS: TournamentParticipant[] = [
     "avatar_url": "https://static.wikia.nocookie.net/owari-no-seraph/images/5/5f/Y%C5%ABichir%C5%8D_Hyakuya_Anime.png/revision/latest?cb=20181004180650&path-prefix=fr",
     "eliminated_at_stage_order": null,
     "repeched_at_stage_order": null,
+    "entered_at_stage_order": 0,
+    "is_lcq_wildcard": false,
     "seed": null,
     "drafted_by_slot": null,
     "smash_info": null,
@@ -3364,6 +3417,8 @@ export const PREVIEW_TOURNAMENT_PARTICIPANTS: TournamentParticipant[] = [
     "avatar_url": "https://static.wikia.nocookie.net/owari-no-seraph/images/4/42/Mikaela_Hyakuya_%28Vampire_Anim%C3%A9%29.png/revision/latest/scale-to-width/360?cb=20230415070338&path-prefix=fr",
     "eliminated_at_stage_order": null,
     "repeched_at_stage_order": null,
+    "entered_at_stage_order": 0,
+    "is_lcq_wildcard": false,
     "seed": null,
     "drafted_by_slot": null,
     "smash_info": null,
@@ -3381,6 +3436,8 @@ export const PREVIEW_TOURNAMENT_PARTICIPANTS: TournamentParticipant[] = [
     "avatar_url": "https://static.wikia.nocookie.net/owari-no-seraph/images/9/9a/Shinoa_H%C4%ABragi_%28Anim%C3%A9%29.png/revision/latest/scale-to-width/360?cb=20230415051206&path-prefix=fr",
     "eliminated_at_stage_order": null,
     "repeched_at_stage_order": null,
+    "entered_at_stage_order": 0,
+    "is_lcq_wildcard": false,
     "seed": null,
     "drafted_by_slot": null,
     "smash_info": null,
@@ -3398,6 +3455,8 @@ export const PREVIEW_TOURNAMENT_PARTICIPANTS: TournamentParticipant[] = [
     "avatar_url": "https://i.redd.it/tobi-otogiri-art-v0-ee6w0uaa8poa1.png?width=1080&format=png&auto=webp&s=38683b85c33908e48fbabd46f4fefbf30c5710a3",
     "eliminated_at_stage_order": null,
     "repeched_at_stage_order": null,
+    "entered_at_stage_order": 0,
+    "is_lcq_wildcard": false,
     "seed": null,
     "drafted_by_slot": null,
     "smash_info": null,
@@ -3415,6 +3474,8 @@ export const PREVIEW_TOURNAMENT_PARTICIPANTS: TournamentParticipant[] = [
     "avatar_url": "https://static.wikia.nocookie.net/ficcion-sin-limites/images/6/6d/Ryuuko_chikita_render.png/revision/latest?cb=20230125161806&path-prefix=es",
     "eliminated_at_stage_order": null,
     "repeched_at_stage_order": null,
+    "entered_at_stage_order": 0,
+    "is_lcq_wildcard": false,
     "seed": null,
     "drafted_by_slot": null,
     "smash_info": null,
@@ -3432,6 +3493,8 @@ export const PREVIEW_TOURNAMENT_PARTICIPANTS: TournamentParticipant[] = [
     "avatar_url": "https://static.wikia.nocookie.net/kara-no-kioku-eve/images/5/57/Image.raison_raison.detre_eve.png/revision/latest/scale-to-width-down/1000?cb=20251030140322",
     "eliminated_at_stage_order": null,
     "repeched_at_stage_order": null,
+    "entered_at_stage_order": 0,
+    "is_lcq_wildcard": false,
     "seed": null,
     "drafted_by_slot": null,
     "smash_info": null,
@@ -3449,6 +3512,8 @@ export const PREVIEW_TOURNAMENT_PARTICIPANTS: TournamentParticipant[] = [
     "avatar_url": "images/portraits/elio.webp",
     "eliminated_at_stage_order": null,
     "repeched_at_stage_order": null,
+    "entered_at_stage_order": 0,
+    "is_lcq_wildcard": false,
     "seed": null,
     "drafted_by_slot": null,
     "smash_info": null,
@@ -3466,6 +3531,8 @@ export const PREVIEW_TOURNAMENT_PARTICIPANTS: TournamentParticipant[] = [
     "avatar_url": "https://static.wikia.nocookie.net/academys-genius-swordmaster/images/a/a9/Shullifen_de_Gracia_Manhwa.jpg/revision/latest/scale-to-width/360?cb=20231104155420",
     "eliminated_at_stage_order": null,
     "repeched_at_stage_order": null,
+    "entered_at_stage_order": 0,
+    "is_lcq_wildcard": false,
     "seed": 1,
     "drafted_by_slot": null,
     "smash_info": null,
@@ -3483,6 +3550,8 @@ export const PREVIEW_TOURNAMENT_PARTICIPANTS: TournamentParticipant[] = [
     "avatar_url": "images/portraits/kayn.webp",
     "eliminated_at_stage_order": null,
     "repeched_at_stage_order": null,
+    "entered_at_stage_order": 0,
+    "is_lcq_wildcard": false,
     "seed": 2,
     "drafted_by_slot": null,
     "smash_info": null,
@@ -3500,6 +3569,8 @@ export const PREVIEW_TOURNAMENT_PARTICIPANTS: TournamentParticipant[] = [
     "avatar_url": "images/portraits/te-ruhag.webp",
     "eliminated_at_stage_order": null,
     "repeched_at_stage_order": null,
+    "entered_at_stage_order": 0,
+    "is_lcq_wildcard": false,
     "seed": 3,
     "drafted_by_slot": null,
     "smash_info": null,
@@ -3517,6 +3588,8 @@ export const PREVIEW_TOURNAMENT_PARTICIPANTS: TournamentParticipant[] = [
     "avatar_url": "images/portraits/folmed-grovziri.webp",
     "eliminated_at_stage_order": null,
     "repeched_at_stage_order": null,
+    "entered_at_stage_order": 0,
+    "is_lcq_wildcard": false,
     "seed": 4,
     "drafted_by_slot": null,
     "smash_info": null,
@@ -3534,6 +3607,8 @@ export const PREVIEW_TOURNAMENT_PARTICIPANTS: TournamentParticipant[] = [
     "avatar_url": "https://images-ng.pixai.art/images/orig/58cf61d2-68e5-4711-bed3-f7a368633db7",
     "eliminated_at_stage_order": null,
     "repeched_at_stage_order": null,
+    "entered_at_stage_order": 0,
+    "is_lcq_wildcard": false,
     "seed": 5,
     "drafted_by_slot": null,
     "smash_info": null,
@@ -3551,6 +3626,8 @@ export const PREVIEW_TOURNAMENT_PARTICIPANTS: TournamentParticipant[] = [
     "avatar_url": "https://static.wikia.nocookie.net/angelbeats/images/d/d4/Kanade_anime.png/revision/latest/scale-to-width-down/1200?cb=20190414062510",
     "eliminated_at_stage_order": null,
     "repeched_at_stage_order": null,
+    "entered_at_stage_order": 0,
+    "is_lcq_wildcard": false,
     "seed": 6,
     "drafted_by_slot": null,
     "smash_info": null,
@@ -3568,6 +3645,8 @@ export const PREVIEW_TOURNAMENT_PARTICIPANTS: TournamentParticipant[] = [
     "avatar_url": "https://static.wikia.nocookie.net/saikikusounosainan/images/5/55/Riki_%28Anime%29.png/revision/latest?cb=20191126044546",
     "eliminated_at_stage_order": null,
     "repeched_at_stage_order": null,
+    "entered_at_stage_order": 0,
+    "is_lcq_wildcard": false,
     "seed": 7,
     "drafted_by_slot": null,
     "smash_info": null,
@@ -3585,6 +3664,8 @@ export const PREVIEW_TOURNAMENT_PARTICIPANTS: TournamentParticipant[] = [
     "avatar_url": "https://static.wikia.nocookie.net/mairimashita-irumakun/images/b/b3/Sabnock-sabro-171060.jpg/revision/latest/scale-to-width/360?cb=20200113130613",
     "eliminated_at_stage_order": null,
     "repeched_at_stage_order": null,
+    "entered_at_stage_order": 0,
+    "is_lcq_wildcard": false,
     "seed": 8,
     "drafted_by_slot": null,
     "smash_info": null,
@@ -3602,6 +3683,8 @@ export const PREVIEW_TOURNAMENT_PARTICIPANTS: TournamentParticipant[] = [
     "avatar_url": "images/portraits/lah-ciaoy.webp",
     "eliminated_at_stage_order": null,
     "repeched_at_stage_order": null,
+    "entered_at_stage_order": 0,
+    "is_lcq_wildcard": false,
     "seed": 9,
     "drafted_by_slot": null,
     "smash_info": null,
@@ -3619,6 +3702,8 @@ export const PREVIEW_TOURNAMENT_PARTICIPANTS: TournamentParticipant[] = [
     "avatar_url": "https://image.civitai.com/xG1nkqKTMzGDvpLrqFT7WA/00e95b36-22b0-486f-834b-933040d000aa/width=450/14441140.jpeg",
     "eliminated_at_stage_order": null,
     "repeched_at_stage_order": null,
+    "entered_at_stage_order": 0,
+    "is_lcq_wildcard": false,
     "seed": 10,
     "drafted_by_slot": null,
     "smash_info": null,
@@ -3636,6 +3721,8 @@ export const PREVIEW_TOURNAMENT_PARTICIPANTS: TournamentParticipant[] = [
     "avatar_url": "images/portraits/admond-traphine.webp",
     "eliminated_at_stage_order": null,
     "repeched_at_stage_order": null,
+    "entered_at_stage_order": 0,
+    "is_lcq_wildcard": false,
     "seed": 11,
     "drafted_by_slot": null,
     "smash_info": null,
@@ -3653,6 +3740,8 @@ export const PREVIEW_TOURNAMENT_PARTICIPANTS: TournamentParticipant[] = [
     "avatar_url": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTgvpMRh9MstDoAbI2KK95A-zo87FyLiVXXqw&s",
     "eliminated_at_stage_order": null,
     "repeched_at_stage_order": null,
+    "entered_at_stage_order": 0,
+    "is_lcq_wildcard": false,
     "seed": 12,
     "drafted_by_slot": null,
     "smash_info": null,
@@ -3670,6 +3759,8 @@ export const PREVIEW_TOURNAMENT_PARTICIPANTS: TournamentParticipant[] = [
     "avatar_url": "images/portraits/lios.webp",
     "eliminated_at_stage_order": null,
     "repeched_at_stage_order": null,
+    "entered_at_stage_order": 0,
+    "is_lcq_wildcard": false,
     "seed": 13,
     "drafted_by_slot": null,
     "smash_info": null,
@@ -3687,6 +3778,8 @@ export const PREVIEW_TOURNAMENT_PARTICIPANTS: TournamentParticipant[] = [
     "avatar_url": null,
     "eliminated_at_stage_order": null,
     "repeched_at_stage_order": null,
+    "entered_at_stage_order": 0,
+    "is_lcq_wildcard": false,
     "seed": 14,
     "drafted_by_slot": null,
     "smash_info": null,
@@ -3704,6 +3797,8 @@ export const PREVIEW_TOURNAMENT_PARTICIPANTS: TournamentParticipant[] = [
     "avatar_url": "https://media.tenor.com/NsSaCxhrSk4AAAAe/qiao-ling-link-click.png",
     "eliminated_at_stage_order": null,
     "repeched_at_stage_order": null,
+    "entered_at_stage_order": 0,
+    "is_lcq_wildcard": false,
     "seed": 15,
     "drafted_by_slot": null,
     "smash_info": null,
@@ -3721,6 +3816,8 @@ export const PREVIEW_TOURNAMENT_PARTICIPANTS: TournamentParticipant[] = [
     "avatar_url": "images/portraits/alexander.webp",
     "eliminated_at_stage_order": null,
     "repeched_at_stage_order": null,
+    "entered_at_stage_order": 0,
+    "is_lcq_wildcard": false,
     "seed": 16,
     "drafted_by_slot": null,
     "smash_info": null,
@@ -3738,6 +3835,8 @@ export const PREVIEW_TOURNAMENT_PARTICIPANTS: TournamentParticipant[] = [
     "avatar_url": "https://i.pinimg.com/736x/f4/87/45/f487453020ea58b18ef5a19a29bcd08b.jpg",
     "eliminated_at_stage_order": null,
     "repeched_at_stage_order": null,
+    "entered_at_stage_order": 0,
+    "is_lcq_wildcard": false,
     "seed": 17,
     "drafted_by_slot": null,
     "smash_info": null,
@@ -3755,6 +3854,8 @@ export const PREVIEW_TOURNAMENT_PARTICIPANTS: TournamentParticipant[] = [
     "avatar_url": "https://i0.wp.com/quotetheanime.com/wp-content/uploads/2021/06/Sylphiette-Mushoku-Tensei-5.jpg",
     "eliminated_at_stage_order": null,
     "repeched_at_stage_order": null,
+    "entered_at_stage_order": 0,
+    "is_lcq_wildcard": false,
     "seed": 18,
     "drafted_by_slot": null,
     "smash_info": null,
@@ -3772,6 +3873,8 @@ export const PREVIEW_TOURNAMENT_PARTICIPANTS: TournamentParticipant[] = [
     "avatar_url": "https://static.wikia.nocookie.net/saikikusounosainan/images/d/d4/ShunAnime.png/revision/latest?cb=20190520221800",
     "eliminated_at_stage_order": null,
     "repeched_at_stage_order": null,
+    "entered_at_stage_order": 0,
+    "is_lcq_wildcard": false,
     "seed": 19,
     "drafted_by_slot": null,
     "smash_info": null,
@@ -3789,6 +3892,8 @@ export const PREVIEW_TOURNAMENT_PARTICIPANTS: TournamentParticipant[] = [
     "avatar_url": "https://static.wikia.nocookie.net/k-anime/images/d/dc/Sukuna_Gojo_K_fanclan_profile.jpg/revision/latest?cb=20220610195425",
     "eliminated_at_stage_order": null,
     "repeched_at_stage_order": null,
+    "entered_at_stage_order": 0,
+    "is_lcq_wildcard": false,
     "seed": 1,
     "drafted_by_slot": null,
     "smash_info": null,
@@ -3806,6 +3911,8 @@ export const PREVIEW_TOURNAMENT_PARTICIPANTS: TournamentParticipant[] = [
     "avatar_url": "https://static.wikia.nocookie.net/academys-genius-swordmaster/images/a/a9/Shullifen_de_Gracia_Manhwa.jpg/revision/latest/scale-to-width/360?cb=20231104155420",
     "eliminated_at_stage_order": null,
     "repeched_at_stage_order": null,
+    "entered_at_stage_order": 0,
+    "is_lcq_wildcard": false,
     "seed": 2,
     "drafted_by_slot": null,
     "smash_info": null,
@@ -3823,6 +3930,8 @@ export const PREVIEW_TOURNAMENT_PARTICIPANTS: TournamentParticipant[] = [
     "avatar_url": "https://i1.sndcdn.com/artworks-000112654705-5jv8xg-t500x500.jpg",
     "eliminated_at_stage_order": null,
     "repeched_at_stage_order": null,
+    "entered_at_stage_order": 0,
+    "is_lcq_wildcard": false,
     "seed": 3,
     "drafted_by_slot": null,
     "smash_info": null,
@@ -3840,6 +3949,8 @@ export const PREVIEW_TOURNAMENT_PARTICIPANTS: TournamentParticipant[] = [
     "avatar_url": "https://static.wikia.nocookie.net/saikikusounosainan/images/5/55/Riki_%28Anime%29.png/revision/latest?cb=20191126044546",
     "eliminated_at_stage_order": null,
     "repeched_at_stage_order": null,
+    "entered_at_stage_order": 0,
+    "is_lcq_wildcard": false,
     "seed": 4,
     "drafted_by_slot": null,
     "smash_info": null,
@@ -3857,6 +3968,8 @@ export const PREVIEW_TOURNAMENT_PARTICIPANTS: TournamentParticipant[] = [
     "avatar_url": null,
     "eliminated_at_stage_order": null,
     "repeched_at_stage_order": null,
+    "entered_at_stage_order": 0,
+    "is_lcq_wildcard": false,
     "seed": 5,
     "drafted_by_slot": null,
     "smash_info": null,
@@ -3874,6 +3987,8 @@ export const PREVIEW_TOURNAMENT_PARTICIPANTS: TournamentParticipant[] = [
     "avatar_url": "images/portraits/lios.webp",
     "eliminated_at_stage_order": null,
     "repeched_at_stage_order": null,
+    "entered_at_stage_order": 0,
+    "is_lcq_wildcard": false,
     "seed": 6,
     "drafted_by_slot": null,
     "smash_info": null,
@@ -3891,6 +4006,8 @@ export const PREVIEW_TOURNAMENT_PARTICIPANTS: TournamentParticipant[] = [
     "avatar_url": "https://static.wikia.nocookie.net/vsbattles/images/1/11/Tessia_Eralith_BG.webp/revision/latest?cb=20250128052914",
     "eliminated_at_stage_order": null,
     "repeched_at_stage_order": null,
+    "entered_at_stage_order": 0,
+    "is_lcq_wildcard": false,
     "seed": 7,
     "drafted_by_slot": null,
     "smash_info": null,
@@ -3908,6 +4025,8 @@ export const PREVIEW_TOURNAMENT_PARTICIPANTS: TournamentParticipant[] = [
     "avatar_url": "images/portraits/admond-traphine.webp",
     "eliminated_at_stage_order": null,
     "repeched_at_stage_order": null,
+    "entered_at_stage_order": 0,
+    "is_lcq_wildcard": false,
     "seed": 8,
     "drafted_by_slot": null,
     "smash_info": null,
@@ -3925,6 +4044,8 @@ export const PREVIEW_TOURNAMENT_PARTICIPANTS: TournamentParticipant[] = [
     "avatar_url": "images/portraits/raelyn.webp",
     "eliminated_at_stage_order": null,
     "repeched_at_stage_order": null,
+    "entered_at_stage_order": 0,
+    "is_lcq_wildcard": false,
     "seed": 9,
     "drafted_by_slot": null,
     "smash_info": null,
@@ -3942,6 +4063,8 @@ export const PREVIEW_TOURNAMENT_PARTICIPANTS: TournamentParticipant[] = [
     "avatar_url": "images/portraits/kayn.webp",
     "eliminated_at_stage_order": null,
     "repeched_at_stage_order": null,
+    "entered_at_stage_order": 0,
+    "is_lcq_wildcard": false,
     "seed": 10,
     "drafted_by_slot": null,
     "smash_info": null,
@@ -3959,6 +4082,8 @@ export const PREVIEW_TOURNAMENT_PARTICIPANTS: TournamentParticipant[] = [
     "avatar_url": "https://i.pinimg.com/736x/3c/06/43/3c0643347dcf210f57137bfa6074b836.jpg",
     "eliminated_at_stage_order": null,
     "repeched_at_stage_order": null,
+    "entered_at_stage_order": 0,
+    "is_lcq_wildcard": false,
     "seed": 11,
     "drafted_by_slot": null,
     "smash_info": null,
@@ -3976,6 +4101,8 @@ export const PREVIEW_TOURNAMENT_PARTICIPANTS: TournamentParticipant[] = [
     "avatar_url": "https://i.pinimg.com/736x/76/9a/2f/769a2f608376b4c54fbd90127149ab4d.jpg",
     "eliminated_at_stage_order": null,
     "repeched_at_stage_order": null,
+    "entered_at_stage_order": 0,
+    "is_lcq_wildcard": false,
     "seed": 12,
     "drafted_by_slot": null,
     "smash_info": null,
@@ -3993,6 +4120,8 @@ export const PREVIEW_TOURNAMENT_PARTICIPANTS: TournamentParticipant[] = [
     "avatar_url": "images/portraits/reinhold-leukos.webp",
     "eliminated_at_stage_order": null,
     "repeched_at_stage_order": null,
+    "entered_at_stage_order": 0,
+    "is_lcq_wildcard": false,
     "seed": 13,
     "drafted_by_slot": null,
     "smash_info": null,
@@ -4010,6 +4139,8 @@ export const PREVIEW_TOURNAMENT_PARTICIPANTS: TournamentParticipant[] = [
     "avatar_url": "https://images-ng.pixai.art/images/orig/58cf61d2-68e5-4711-bed3-f7a368633db7",
     "eliminated_at_stage_order": null,
     "repeched_at_stage_order": null,
+    "entered_at_stage_order": 0,
+    "is_lcq_wildcard": false,
     "seed": 14,
     "drafted_by_slot": null,
     "smash_info": null,
@@ -4027,6 +4158,8 @@ export const PREVIEW_TOURNAMENT_PARTICIPANTS: TournamentParticipant[] = [
     "avatar_url": "https://i.ytimg.com/vi/prJs6a0sqzE/maxresdefault.jpg",
     "eliminated_at_stage_order": null,
     "repeched_at_stage_order": null,
+    "entered_at_stage_order": 0,
+    "is_lcq_wildcard": false,
     "seed": 15,
     "drafted_by_slot": null,
     "smash_info": null,
@@ -4044,6 +4177,8 @@ export const PREVIEW_TOURNAMENT_PARTICIPANTS: TournamentParticipant[] = [
     "avatar_url": "https://static.wikia.nocookie.net/mairimashita-irumakun/images/b/b3/Sabnock-sabro-171060.jpg/revision/latest/scale-to-width/360?cb=20200113130613",
     "eliminated_at_stage_order": null,
     "repeched_at_stage_order": null,
+    "entered_at_stage_order": 0,
+    "is_lcq_wildcard": false,
     "seed": 16,
     "drafted_by_slot": null,
     "smash_info": null,
@@ -4548,12 +4683,12 @@ export const PREVIEW_TOURNAMENT_MATCHES: TournamentMatch[] = [
     "round_label": "Quarts de Finale",
     "participant_a_id": "preview-avsk-p-1",
     "participant_b_id": "preview-avsk-p-8",
-    "winner_id": "preview-avsk-p-8",
-    "score_a": 0,
-    "score_b": 1,
-    "status": "completed",
-    "forfeit_side": null,
-    "match_note": null,
+    "winner_id": null,
+    "score_a": null,
+    "score_b": null,
+    "status": "double_forfeit",
+    "forfeit_side": "both",
+    "match_note": "Double élimination — Goro et Admond éliminés tous les deux",
     "updated_at": "2026-01-01T00:00:00.000Z"
   },
   {
@@ -4610,14 +4745,14 @@ export const PREVIEW_TOURNAMENT_MATCHES: TournamentMatch[] = [
     "round_number": 3,
     "match_number": 1,
     "round_label": "Demi-Finales",
-    "participant_a_id": "preview-avsk-p-8",
+    "participant_a_id": "preview-avsk-p-3",
     "participant_b_id": "preview-avsk-p-13",
-    "winner_id": null,
-    "score_a": null,
-    "score_b": null,
-    "status": "double_forfeit",
-    "forfeit_side": "both",
-    "match_note": "Admond absent · Reinhold abandon/forfait",
+    "winner_id": "preview-avsk-p-3",
+    "score_a": 1,
+    "score_b": 0,
+    "status": "completed",
+    "forfeit_side": null,
+    "match_note": "Changement d’arbre suite à la double élimination Goro / Admond",
     "updated_at": "2026-01-01T00:00:00.000Z"
   },
   {
@@ -4627,13 +4762,13 @@ export const PREVIEW_TOURNAMENT_MATCHES: TournamentMatch[] = [
     "match_number": 2,
     "round_label": "Demi-Finales",
     "participant_a_id": "preview-avsk-p-10",
-    "participant_b_id": "preview-avsk-p-3",
+    "participant_b_id": null,
     "winner_id": "preview-avsk-p-10",
-    "score_a": 1,
-    "score_b": 0,
-    "status": "completed",
-    "forfeit_side": null,
-    "match_note": null,
+    "score_a": null,
+    "score_b": null,
+    "status": "forfeit",
+    "forfeit_side": "b",
+    "match_note": "Bye — Accès direct en finale suite à la double élimination Goro / Admond",
     "updated_at": "2026-01-01T00:00:00.000Z"
   },
   {
@@ -4643,13 +4778,13 @@ export const PREVIEW_TOURNAMENT_MATCHES: TournamentMatch[] = [
     "match_number": 1,
     "round_label": "Finale",
     "participant_a_id": "preview-avsk-p-10",
-    "participant_b_id": null,
+    "participant_b_id": "preview-avsk-p-3",
     "winner_id": "preview-avsk-p-10",
-    "score_a": null,
-    "score_b": null,
-    "status": "forfeit",
-    "forfeit_side": "b",
-    "match_note": "Victoire par forfait — la demi-finale Kayn vs Yataro a fait office de finale",
+    "score_a": 1,
+    "score_b": 0,
+    "status": "completed",
+    "forfeit_side": null,
+    "match_note": "Finale interrompue par l’irruption d’un chat dans l’arène — Yataro quitte le combat, victoire de Kayn",
     "updated_at": "2026-01-01T00:00:00.000Z"
   },
   {
@@ -5002,6 +5137,339 @@ export const PREVIEW_TOURNAMENT_MATCHES: TournamentMatch[] = [
     "status": "pending",
     "forfeit_side": null,
     "match_note": null,
+    "updated_at": "2026-01-01T00:00:00.000Z"
+  }
+];
+
+export const PREVIEW_TOURNAMENT_SMASH_LOADOUTS: TournamentSmashLoadout[] = [
+  {
+    "id": "preview-smash-1",
+    "tournament_id": "preview-tournament-3",
+    "participant_id": "preview-tp-8",
+    "student_id": "preview-student-20",
+    "character_name": "Isana",
+    "main_characters": [
+      "Joker"
+    ],
+    "side_characters": [
+      {
+        "name": "Bayonetta",
+        "used": false
+      },
+      {
+        "name": "Corrin",
+        "used": false
+      }
+    ],
+    "created_at": "2026-01-01T00:00:00.000Z",
+    "updated_at": "2026-01-01T00:00:00.000Z"
+  },
+  {
+    "id": "preview-smash-2",
+    "tournament_id": "preview-tournament-3",
+    "participant_id": "preview-tp-12",
+    "student_id": "preview-student-23",
+    "character_name": "Yuuki",
+    "main_characters": [
+      "Mr. Game & Watch"
+    ],
+    "side_characters": [
+      {
+        "name": "Kirby",
+        "used": false
+      },
+      {
+        "name": "Pac-Man",
+        "used": false
+      }
+    ],
+    "created_at": "2026-01-01T00:00:00.000Z",
+    "updated_at": "2026-01-01T00:00:00.000Z"
+  },
+  {
+    "id": "preview-smash-3",
+    "tournament_id": "preview-tournament-3",
+    "participant_id": "preview-tp-29",
+    "student_id": "preview-student-49",
+    "character_name": "Tobi",
+    "main_characters": [
+      "Kazuya"
+    ],
+    "side_characters": [
+      {
+        "name": "Ryu",
+        "used": false
+      },
+      {
+        "name": "Banjo & Kazooie",
+        "used": false
+      }
+    ],
+    "created_at": "2026-01-01T00:00:00.000Z",
+    "updated_at": "2026-01-01T00:00:00.000Z"
+  },
+  {
+    "id": "preview-smash-4",
+    "tournament_id": "preview-tournament-3",
+    "participant_id": "preview-tp-13",
+    "student_id": "preview-student-29",
+    "character_name": "Gojelion",
+    "main_characters": [
+      "Mewtwo"
+    ],
+    "side_characters": [
+      {
+        "name": "Palutena",
+        "used": false
+      },
+      {
+        "name": "Bayonetta",
+        "used": false
+      }
+    ],
+    "created_at": "2026-01-01T00:00:00.000Z",
+    "updated_at": "2026-01-01T00:00:00.000Z"
+  },
+  {
+    "id": "preview-smash-5",
+    "tournament_id": "preview-tournament-3",
+    "participant_id": "preview-tp-9",
+    "student_id": "preview-student-24",
+    "character_name": "Yataro",
+    "main_characters": [
+      "Sephiroth"
+    ],
+    "side_characters": [
+      {
+        "name": "Cloud",
+        "used": false
+      },
+      {
+        "name": "Meta Knight",
+        "used": false
+      }
+    ],
+    "created_at": "2026-01-01T00:00:00.000Z",
+    "updated_at": "2026-01-01T00:00:00.000Z"
+  },
+  {
+    "id": "preview-smash-6",
+    "tournament_id": "preview-tournament-3",
+    "participant_id": "preview-tp-16",
+    "student_id": "preview-student-33",
+    "character_name": "Lumen",
+    "main_characters": [
+      "Daraen"
+    ],
+    "side_characters": [
+      {
+        "name": "Zelda",
+        "used": false
+      },
+      {
+        "name": "Palutena",
+        "used": false
+      }
+    ],
+    "created_at": "2026-01-01T00:00:00.000Z",
+    "updated_at": "2026-01-01T00:00:00.000Z"
+  },
+  {
+    "id": "preview-smash-7",
+    "tournament_id": "preview-tournament-3",
+    "participant_id": "preview-tp-19",
+    "student_id": "preview-student-45",
+    "character_name": "Noctarys",
+    "main_characters": [
+      "Samus"
+    ],
+    "side_characters": [
+      {
+        "name": "Byleth",
+        "used": false
+      },
+      {
+        "name": "Shulk",
+        "used": false
+      }
+    ],
+    "created_at": "2026-01-01T00:00:00.000Z",
+    "updated_at": "2026-01-01T00:00:00.000Z"
+  },
+  {
+    "id": "preview-smash-8",
+    "tournament_id": "preview-tournament-3",
+    "participant_id": "preview-tp-24",
+    "student_id": "preview-student-39",
+    "character_name": "Yuron",
+    "main_characters": [
+      "Héros"
+    ],
+    "side_characters": [
+      {
+        "name": "Lucas",
+        "used": false
+      },
+      {
+        "name": "Zelda",
+        "used": false
+      }
+    ],
+    "created_at": "2026-01-01T00:00:00.000Z",
+    "updated_at": "2026-01-01T00:00:00.000Z"
+  },
+  {
+    "id": "preview-smash-9",
+    "tournament_id": "preview-tournament-3",
+    "participant_id": "preview-tp-1",
+    "student_id": "preview-student-1",
+    "character_name": "Admond Traphine",
+    "main_characters": [
+      "Pyra/Mythra"
+    ],
+    "side_characters": [
+      {
+        "name": "Zelda",
+        "used": false
+      },
+      {
+        "name": "Young Link",
+        "used": false
+      }
+    ],
+    "created_at": "2026-01-01T00:00:00.000Z",
+    "updated_at": "2026-01-01T00:00:00.000Z"
+  },
+  {
+    "id": "preview-smash-10",
+    "tournament_id": "preview-tournament-3",
+    "participant_id": "preview-tp-2",
+    "student_id": "preview-student-3",
+    "character_name": "Stath",
+    "main_characters": [
+      "Marth"
+    ],
+    "side_characters": [
+      {
+        "name": "Corrin",
+        "used": false
+      },
+      {
+        "name": "Sora",
+        "used": false
+      }
+    ],
+    "created_at": "2026-01-01T00:00:00.000Z",
+    "updated_at": "2026-01-01T00:00:00.000Z"
+  },
+  {
+    "id": "preview-smash-11",
+    "tournament_id": "preview-tournament-3",
+    "participant_id": "preview-tp-10",
+    "student_id": "preview-student-22",
+    "character_name": "Reinhold",
+    "main_characters": [
+      "Chrom"
+    ],
+    "side_characters": [
+      {
+        "name": "Ike",
+        "used": false
+      },
+      {
+        "name": "Link",
+        "used": false
+      }
+    ],
+    "created_at": "2026-01-01T00:00:00.000Z",
+    "updated_at": "2026-01-01T00:00:00.000Z"
+  },
+  {
+    "id": "preview-smash-12",
+    "tournament_id": "preview-tournament-3",
+    "participant_id": "preview-tp-4",
+    "student_id": "preview-student-16",
+    "character_name": "Etsuko",
+    "main_characters": [
+      "Wolf"
+    ],
+    "side_characters": [
+      {
+        "name": "Félinferno",
+        "used": false
+      },
+      {
+        "name": "Captain Falcon",
+        "used": false
+      }
+    ],
+    "created_at": "2026-01-01T00:00:00.000Z",
+    "updated_at": "2026-01-01T00:00:00.000Z"
+  },
+  {
+    "id": "preview-smash-13",
+    "tournament_id": "preview-tournament-3",
+    "participant_id": null,
+    "student_id": "preview-student-51",
+    "character_name": "Mahiru Hiruma",
+    "main_characters": [
+      "Rosalina & Luma"
+    ],
+    "side_characters": [
+      {
+        "name": "Bayonetta",
+        "used": false
+      },
+      {
+        "name": "Ice Climbers",
+        "used": false
+      }
+    ],
+    "created_at": "2026-01-01T00:00:00.000Z",
+    "updated_at": "2026-01-01T00:00:00.000Z"
+  },
+  {
+    "id": "preview-smash-14",
+    "tournament_id": "preview-tournament-3",
+    "participant_id": null,
+    "student_id": "preview-student-26",
+    "character_name": "Akifumi",
+    "main_characters": [
+      "Roy"
+    ],
+    "side_characters": [
+      {
+        "name": "Pyra/Mythra",
+        "used": false
+      },
+      {
+        "name": "Sora",
+        "used": false
+      }
+    ],
+    "created_at": "2026-01-01T00:00:00.000Z",
+    "updated_at": "2026-01-01T00:00:00.000Z"
+  },
+  {
+    "id": "preview-smash-15",
+    "tournament_id": "preview-tournament-3",
+    "participant_id": null,
+    "student_id": "preview-student-12",
+    "character_name": "Alexander",
+    "main_characters": [
+      "Fox"
+    ],
+    "side_characters": [
+      {
+        "name": "Lucario",
+        "used": false
+      },
+      {
+        "name": "Little Mac",
+        "used": false
+      }
+    ],
+    "created_at": "2026-01-01T00:00:00.000Z",
     "updated_at": "2026-01-01T00:00:00.000Z"
   }
 ];

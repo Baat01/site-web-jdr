@@ -1641,6 +1641,8 @@ CREATE TABLE IF NOT EXISTS public.tournament_participants (
   avatar_url TEXT,
   eliminated_at_stage_order INTEGER,
   repeched_at_stage_order INTEGER,
+  entered_at_stage_order INTEGER NOT NULL DEFAULT 0,
+  is_lcq_wildcard BOOLEAN NOT NULL DEFAULT false,
   seed INTEGER,
   drafted_by_slot INTEGER CHECK (drafted_by_slot IS NULL OR drafted_by_slot BETWEEN 1 AND 4),
   smash_info TEXT,
@@ -1908,7 +1910,8 @@ BEGIN
       'tournament_stages',
       'tournament_participants',
       'tournament_draft_picks',
-      'tournament_matches'
+      'tournament_matches',
+      'tournament_smash_loadouts'
     ] LOOP
       IF NOT EXISTS (
         SELECT 1 FROM pg_publication_tables
@@ -2013,6 +2016,61 @@ CREATE POLICY "jdr_media_owner_or_admin_delete"
   ON storage.objects
   FOR DELETE
   USING (bucket_id = 'jdr-media' AND (auth.uid() = owner OR public.is_admin()));
+
+CREATE TABLE IF NOT EXISTS public.tournament_smash_loadouts (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  tournament_id UUID NOT NULL REFERENCES public.tournaments(id) ON DELETE CASCADE,
+  participant_id UUID REFERENCES public.tournament_participants(id) ON DELETE CASCADE,
+  student_id UUID REFERENCES public.students(id) ON DELETE SET NULL,
+  character_name TEXT NOT NULL,
+  main_characters TEXT[] NOT NULL DEFAULT '{}',
+  side_characters JSONB NOT NULL DEFAULT '[]'::jsonb,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  UNIQUE (tournament_id, character_name)
+);
+
+CREATE INDEX IF NOT EXISTS idx_tournament_smash_loadouts_tid
+  ON public.tournament_smash_loadouts (tournament_id);
+CREATE INDEX IF NOT EXISTS idx_tournament_smash_loadouts_pid
+  ON public.tournament_smash_loadouts (participant_id);
+
+DROP TRIGGER IF EXISTS trg_tournament_smash_loadouts_updated_at ON public.tournament_smash_loadouts;
+CREATE TRIGGER trg_tournament_smash_loadouts_updated_at
+  BEFORE UPDATE ON public.tournament_smash_loadouts
+  FOR EACH ROW
+  EXECUTE FUNCTION public.set_updated_at();
+
+ALTER TABLE public.tournament_smash_loadouts ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "tournament_smash_loadouts_select_after_draft_or_admin" ON public.tournament_smash_loadouts;
+CREATE POLICY "tournament_smash_loadouts_select_after_draft_or_admin"
+  ON public.tournament_smash_loadouts
+  FOR SELECT
+  USING (
+    public.is_admin()
+    OR (
+      EXISTS (
+        SELECT 1 FROM public.tournaments t
+        WHERE t.id = tournament_smash_loadouts.tournament_id
+          AND t.is_visible_to_players = true
+          AND t.status IN ('completed', 'ongoing')
+      )
+      AND (
+        SELECT COUNT(*)
+        FROM public.tournament_participants tp
+        WHERE tp.tournament_id = tournament_smash_loadouts.tournament_id
+          AND tp.drafted_by_slot IS NOT NULL
+      ) >= 16
+    )
+  );
+
+DROP POLICY IF EXISTS "tournament_smash_loadouts_admin_write" ON public.tournament_smash_loadouts;
+CREATE POLICY "tournament_smash_loadouts_admin_write"
+  ON public.tournament_smash_loadouts
+  FOR ALL
+  USING (public.is_admin())
+  WITH CHECK (public.is_admin());
 
 -- ============================================================================
 -- 17. Module « Chroniques » (Livres POV, Chapitres .md & Lien secret)

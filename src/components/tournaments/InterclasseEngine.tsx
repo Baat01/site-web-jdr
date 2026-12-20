@@ -10,8 +10,10 @@ import {
   Plus,
   RotateCcw,
   Save,
+  Search,
   Trash2,
   User,
+  UserPlus,
   UserX,
   Users,
 } from 'lucide-react';
@@ -26,12 +28,14 @@ import {
 } from '../../data/dataService';
 import { resolveAssetUrl } from '../../lib/supabase';
 import type {
+  Npc,
   Profile,
   Student,
   Tournament,
   TournamentDraftSlot,
   TournamentMatch,
   TournamentParticipant,
+  TournamentSmashLoadout,
   TournamentStage,
 } from '../../types/database';
 import { ImagePicker } from '../orv/ImagePicker';
@@ -45,6 +49,8 @@ interface InterclasseEngineProps {
   slots: TournamentDraftSlot[];
   matches: TournamentMatch[];
   students: Student[];
+  npcs: Npc[];
+  smashLoadouts: TournamentSmashLoadout[];
   profiles: Profile[];
   onSelectParticipant?: (participant: TournamentParticipant) => void;
   onRefresh: () => void;
@@ -57,17 +63,21 @@ export function InterclasseEngine({
   slots,
   matches,
   students,
+  npcs,
+  smashLoadouts,
   profiles,
   onSelectParticipant,
   onRefresh,
 }: InterclasseEngineProps) {
-  const { isAdmin } = useAuth();
+  const { isAdmin, isViewingAs } = useAuth();
+  const canEdit = isAdmin && !isViewingAs;
   const [selectedOrder, setSelectedOrder] = useState<number>(tournament.current_stage_index ?? 0);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [editingStage, setEditingStage] = useState(false);
   const [editingBanner, setEditingBanner] = useState(false);
   const [bannerDraft, setBannerDraft] = useState<string | null>(tournament.banner_url);
   const [addStudentId, setAddStudentId] = useState('');
+  const [lcqSearch, setLcqSearch] = useState('');
   const [error, setError] = useState<string | null>(null);
 
   const [stageDraft, setStageDraft] = useState({
@@ -111,28 +121,36 @@ export function InterclasseEngine({
     });
   }, [activeStage]);
 
-  // Élèves disponibles à l'étape courante
+  // Élèves disponibles à l'étape courante (un wildcard LCQ n'apparaît JAMAIS dans les étapes 0 à 2)
   const stageParticipants = useMemo(() => {
     if (!activeStage) return [];
-    if (activeStage.stage_type === 'presentation') return participants;
+    if (activeStage.stage_type === 'presentation') {
+      return participants.filter((p) => (p.entered_at_stage_order ?? 0) === 0);
+    }
     if (activeStage.stage_type === 'elimination') {
-      // Tous ceux non éliminés avant cette épreuve
       return participants.filter(
         (p) =>
-          p.eliminated_at_stage_order === null ||
-          p.eliminated_at_stage_order >= activeStage.stage_order,
+          (p.entered_at_stage_order ?? 0) <= activeStage.stage_order &&
+          (p.eliminated_at_stage_order === null ||
+            p.eliminated_at_stage_order >= activeStage.stage_order),
       );
     }
     if (activeStage.stage_type === 'repechage') {
-      // Uniquement ceux qui ont été éliminés avant cette épreuve
+      // Éliminés du Top 32 (Épreuves 1 & 2) + candidats wildcards repêchés hors Top 32
       return participants.filter(
         (p) =>
-          p.eliminated_at_stage_order !== null &&
-          p.eliminated_at_stage_order < activeStage.stage_order,
+          p.is_lcq_wildcard ||
+          (p.eliminated_at_stage_order !== null &&
+            p.eliminated_at_stage_order < activeStage.stage_order),
       );
     }
     return participants;
   }, [activeStage, participants]);
+
+  const top32Count = useMemo(
+    () => participants.filter((p) => (p.entered_at_stage_order ?? 0) === 0).length,
+    [participants],
+  );
 
   const eliminatedHereCount = useMemo(() => {
     if (!activeStage || activeStage.stage_type !== 'elimination') return 0;
@@ -142,20 +160,27 @@ export function InterclasseEngine({
 
   const repickedHereCount = useMemo(() => {
     if (!activeStage || activeStage.stage_type !== 'repechage') return 0;
-    return participants.filter((p) => p.repeched_at_stage_order === activeStage.stage_order)
-      .length;
+    return participants.filter(
+      (p) => p.repeched_at_stage_order === activeStage.stage_order || p.is_lcq_wildcard,
+    ).length;
   }, [activeStage, participants]);
 
   const qualifiedTotalCount = useMemo(
     () =>
       participants.filter(
-        (p) => p.eliminated_at_stage_order === null || p.repeched_at_stage_order !== null,
+        (p) =>
+          p.is_lcq_wildcard ||
+          p.eliminated_at_stage_order === null ||
+          p.repeched_at_stage_order !== null,
       ).length,
     [participants],
   );
 
   const directQualifiedCount = useMemo(
-    () => participants.filter((p) => p.eliminated_at_stage_order === null).length,
+    () =>
+      participants.filter(
+        (p) => (p.entered_at_stage_order ?? 0) === 0 && p.eliminated_at_stage_order === null,
+      ).length,
     [participants],
   );
 
@@ -328,6 +353,65 @@ export function InterclasseEngine({
     return students.filter((s) => !existingIds.has(s.id));
   }, [students, participants]);
 
+  const lcqCandidates = useMemo(() => {
+    const q = lcqSearch.trim().toLowerCase();
+    if (!q) {
+      return {
+        students: availableStudentsToAdd.slice(0, 8),
+        npcs: [] as Npc[],
+      };
+    }
+    const existingNpcIds = new Set(participants.map((p) => p.npc_id).filter(Boolean));
+    const matchedStu = availableStudentsToAdd
+      .filter(
+        (s) =>
+          s.name.toLowerCase().includes(q) ||
+          (s.school_class || '').toLowerCase().includes(q),
+      )
+      .slice(0, 8);
+    const matchedNpc = npcs
+      .filter(
+        (n) =>
+          !existingNpcIds.has(n.id) &&
+          (n.name.toLowerCase().includes(q) || (n.category || '').toLowerCase().includes(q)),
+      )
+      .slice(0, 6);
+    return { students: matchedStu, npcs: matchedNpc };
+  }, [lcqSearch, availableStudentsToAdd, npcs, participants]);
+
+  const handleAddLcqWildcard = async (candidate: {
+    student_id: string | null;
+    npc_id: string | null;
+    display_name: string;
+    school_class: string | null;
+    rank: number | null;
+    avatar_url: string | null;
+  }) => {
+    if (!canEdit || !activeStage) return;
+    setBusyId('lcq-add');
+    setError(null);
+    try {
+      await saveTournamentParticipant({
+        tournament_id: tournament.id,
+        student_id: candidate.student_id,
+        npc_id: candidate.npc_id,
+        display_name: candidate.display_name,
+        school_class: candidate.school_class,
+        rank: candidate.rank,
+        avatar_url: candidate.avatar_url,
+        entered_at_stage_order: activeStage.stage_order,
+        repeched_at_stage_order: activeStage.stage_order,
+        is_lcq_wildcard: true,
+      });
+      setLcqSearch('');
+      onRefresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Impossible d’ajouter ce candidat LCQ.');
+    } finally {
+      setBusyId(null);
+    }
+  };
+
   if (!activeStage) {
     return (
       <div className="rounded-lg border border-sky-400/20 bg-[#040a1a]/60 p-6 text-center text-sm text-slate-400">
@@ -475,7 +559,7 @@ export function InterclasseEngine({
               )}
               {activeStage.stage_type === 'presentation' && (
                 <span className="rounded border border-sky-400/35 bg-sky-500/10 px-2 py-0.5 font-mono text-[11px] text-sky-200">
-                  {participants.length} qualifiés · {qualifiedTotalCount} encore en lice
+                  {top32Count} qualifiés · {directQualifiedCount} encore en lice
                 </span>
               )}
             </div>
@@ -672,6 +756,7 @@ export function InterclasseEngine({
           participants={participants}
           slots={slots}
           matches={matches}
+          smashLoadouts={smashLoadouts}
           profiles={profiles}
           onSelectParticipant={onSelectParticipant}
           onRefresh={onRefresh}
@@ -711,10 +796,135 @@ export function InterclasseEngine({
             </div>
           )}
 
-          {activeStage.stage_type === 'repechage' && isAdmin && (
-            <div className="flex items-center gap-2 rounded-lg border border-emerald-400/25 bg-emerald-500/5 px-3 py-2 text-xs text-emerald-200">
-              <CheckCircle2 className="h-4 w-4 shrink-0" />
-              Cliquez sur un élève éliminé pour le <strong>Repêcher</strong> vers le Top 16 (objectif : {activeStage.target_repicks ?? 4}).
+          {activeStage.stage_type === 'repechage' && canEdit && (
+            <div className="space-y-3 rounded-lg border border-violet-400/35 bg-violet-500/5 p-3.5">
+              <div className="flex items-center gap-2 text-xs text-emerald-200">
+                <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-300" />
+                <span>
+                  Cliquez sur un élève éliminé des Épreuves 1 & 2 pour le <strong>Repêcher</strong> vers le Top 16 (objectif : {activeStage.target_repicks ?? 4}), ou ajoutez un candidat <strong>hors Top 32</strong> ci-dessous.
+                </span>
+              </div>
+
+              <div className="space-y-2 border-t border-violet-400/20 pt-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="inline-flex items-center gap-1.5 font-display text-xs font-bold uppercase tracking-wider text-violet-200">
+                    <UserPlus className="h-3.5 w-3.5 text-violet-300" />
+                    Repêcher un candidat hors Top 32
+                  </span>
+                </div>
+
+                <div className="flex flex-col gap-2 sm:flex-row">
+                  <div className="relative flex-1">
+                    <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                    <input
+                      type="text"
+                      value={lcqSearch}
+                      onChange={(e) => setLcqSearch(e.target.value)}
+                      placeholder="Rechercher un élève, un PNJ ou taper un nom libre..."
+                      className="orv-input min-h-[40px] pl-9 text-xs"
+                    />
+                  </div>
+                  {lcqSearch.trim() && (
+                    <button
+                      type="button"
+                      disabled={busyId === 'lcq-add'}
+                      onClick={() =>
+                        handleAddLcqWildcard({
+                          student_id: null,
+                          npc_id: null,
+                          display_name: lcqSearch.trim(),
+                          school_class: 'Hors Top 32',
+                          rank: null,
+                          avatar_url: null,
+                        })
+                      }
+                      className="orv-btn-ghost min-h-[40px] shrink-0 px-3 text-xs"
+                    >
+                      <Plus className="h-3.5 w-3.5 text-violet-300" />
+                      Ajouter « {lcqSearch.trim()} »
+                    </button>
+                  )}
+                </div>
+
+                {(lcqCandidates.students.length > 0 || lcqCandidates.npcs.length > 0) && (
+                  <div className="grid gap-1.5 sm:grid-cols-2 md:grid-cols-4">
+                    {lcqCandidates.students.map((s) => (
+                      <button
+                        key={s.id}
+                        type="button"
+                        disabled={busyId === 'lcq-add'}
+                        onClick={() =>
+                          handleAddLcqWildcard({
+                            student_id: s.id,
+                            npc_id: null,
+                            display_name: s.name,
+                            school_class: s.school_class,
+                            rank: s.rank,
+                            avatar_url: s.avatar_url,
+                          })
+                        }
+                        className="flex items-center gap-2 rounded-md border border-sky-400/25 bg-[#040a1a]/80 p-2 text-left transition hover:border-violet-400 hover:bg-violet-500/10"
+                      >
+                        <div className="h-8 w-8 shrink-0 overflow-hidden rounded border border-sky-400/20 bg-slate-950">
+                          <PortraitImage
+                            src={s.avatar_url}
+                            alt={s.name}
+                            className="h-full w-full object-cover"
+                            iconClassName="h-3.5 w-3.5"
+                          />
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <div className="truncate font-display text-xs font-bold text-white">
+                            {s.name}
+                          </div>
+                          <div className="truncate font-mono text-[9px] text-slate-400">
+                            Élève · {s.school_class || '—'}
+                            {s.rank !== null ? ` · #${s.rank}` : ''}
+                          </div>
+                        </div>
+                        <Plus className="h-3.5 w-3.5 shrink-0 text-violet-300" />
+                      </button>
+                    ))}
+
+                    {lcqCandidates.npcs.map((n) => (
+                      <button
+                        key={n.id}
+                        type="button"
+                        disabled={busyId === 'lcq-add'}
+                        onClick={() =>
+                          handleAddLcqWildcard({
+                            student_id: null,
+                            npc_id: n.id,
+                            display_name: n.name,
+                            school_class: n.category || 'PNJ',
+                            rank: null,
+                            avatar_url: n.avatar_url,
+                          })
+                        }
+                        className="flex items-center gap-2 rounded-md border border-emerald-400/25 bg-[#040a1a]/80 p-2 text-left transition hover:border-violet-400 hover:bg-violet-500/10"
+                      >
+                        <div className="h-8 w-8 shrink-0 overflow-hidden rounded border border-emerald-400/20 bg-slate-950">
+                          <PortraitImage
+                            src={n.avatar_url}
+                            alt={n.name}
+                            className="h-full w-full object-cover"
+                            iconClassName="h-3.5 w-3.5"
+                          />
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <div className="truncate font-display text-xs font-bold text-white">
+                            {n.name}
+                          </div>
+                          <div className="truncate font-mono text-[9px] text-emerald-300/80">
+                            PNJ · {n.category}
+                          </div>
+                        </div>
+                        <Plus className="h-3.5 w-3.5 shrink-0 text-violet-300" />
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
             </div>
           )}
 
@@ -722,10 +932,13 @@ export function InterclasseEngine({
             {stageParticipants.map((p) => {
               const isElimThisStage = p.eliminated_at_stage_order === activeStage.stage_order;
               const isElimAnyStage = p.eliminated_at_stage_order !== null;
-              const isRepickedHere = p.repeched_at_stage_order === activeStage.stage_order;
+              const isWildcard = Boolean(p.is_lcq_wildcard);
+              const isRepickedHere =
+                p.repeched_at_stage_order === activeStage.stage_order || isWildcard;
 
-              const interactiveElim = activeStage.stage_type === 'elimination' && isAdmin;
-              const interactiveRepick = activeStage.stage_type === 'repechage' && isAdmin;
+              const interactiveElim = activeStage.stage_type === 'elimination' && canEdit;
+              const interactiveRepick =
+                activeStage.stage_type === 'repechage' && canEdit && !isWildcard;
               const canOpenSheet =
                 activeStage.stage_type === 'presentation' && Boolean(onSelectParticipant);
 
@@ -806,6 +1019,20 @@ export function InterclasseEngine({
                     </button>
                   )}
 
+                  {activeStage.stage_type === 'repechage' && isWildcard && canEdit && (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleRemoveParticipant(p);
+                      }}
+                      title="Retirer ce candidat hors Top 32"
+                      className="absolute left-1 top-1 rounded bg-black/75 p-1 text-rose-300 transition hover:bg-rose-500/30"
+                    >
+                      <Trash2 className="h-3 w-3" />
+                    </button>
+                  )}
+
                   {activeStage.stage_type === 'elimination' && isElimThisStage && (
                     <div className="mt-1 flex items-center justify-center gap-1 font-mono text-[9px] uppercase text-rose-300">
                       <RotateCcw className="h-2.5 w-2.5" />
@@ -814,7 +1041,7 @@ export function InterclasseEngine({
                   )}
                   {activeStage.stage_type === 'repechage' && isRepickedHere && (
                     <div className="mt-1 text-center font-mono text-[9px] uppercase text-emerald-300">
-                      Repêché !
+                      {isWildcard ? 'Repêché · Hors Top 32' : 'Repêché !'}
                     </div>
                   )}
                 </div>

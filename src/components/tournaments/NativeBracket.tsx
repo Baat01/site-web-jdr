@@ -449,7 +449,9 @@ export function NativeBracket({
                                 {p
                                   ? p.display_name
                                   : isForfeitSide
-                                    ? 'Aucun adversaire (Forfait)'
+                                    ? /\bbye\b/i.test(match.match_note || '')
+                                      ? 'Exempt (Bye)'
+                                      : 'Aucun adversaire (Forfait)'
                                     : expectedSlotInfo
                                       ? expectedSlotInfo.label
                                       : 'En attente'}
@@ -542,12 +544,14 @@ export function NativeBracket({
                             <div className="flex items-center gap-1.5">
                               {isDoubleForfeit && (
                                 <span className="rounded border border-rose-500/45 bg-rose-500/15 px-1.5 py-0.5 font-mono text-[8px] font-bold uppercase text-rose-300">
-                                  Double forfait
+                                  {/double\s+élim/i.test(match.match_note || '')
+                                    ? 'Double élim.'
+                                    : 'Double forfait'}
                                 </span>
                               )}
                               {match.status === 'forfeit' && (
                                 <span className="rounded border border-amber-400/45 bg-amber-500/15 px-1.5 py-0.5 font-mono text-[8px] font-bold uppercase text-amber-200">
-                                  Forfait
+                                  {/\bbye\b/i.test(match.match_note || '') ? 'Bye' : 'Forfait'}
                                 </span>
                               )}
                               {isAdmin && (

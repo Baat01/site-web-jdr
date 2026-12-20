@@ -513,7 +513,9 @@ async function main() {
                 ? null
                 : (p.student_slug ? studentAvatarBySlug.get(p.student_slug) ?? null : null) ??
                   getPortrait(p.display_name),
-              smash_info: p.smash_info,
+              entered_at_stage_order: 0,
+              is_lcq_wildcard: false,
+              smash_info: null,
             })),
           )
           .select('id, seed');
@@ -524,6 +526,47 @@ async function main() {
       } else {
         for (const row of existingParts ?? []) {
           if (typeof row.seed === 'number') participantIdBySeed.set(row.seed, row.id as string);
+        }
+      }
+    }
+
+    if (t.smashLoadouts && t.smashLoadouts.length > 0) {
+      const { data: tpRows } = await supabase
+        .from('tournament_participants')
+        .select('id, display_name')
+        .eq('tournament_id', tournamentId);
+      const pidByName = new Map<string, string>();
+      for (const r of (tpRows ?? []) as { id: string; display_name: string }[]) {
+        pidByName.set(r.display_name.toLowerCase(), r.id);
+      }
+
+      for (const sl of t.smashLoadouts) {
+        const pid = pidByName.get(sl.character_name.toLowerCase()) ?? null;
+        const sid = sl.student_slug ? studentIdBySlug.get(sl.student_slug) ?? null : null;
+        const { data: existingSl } = await supabase
+          .from('tournament_smash_loadouts')
+          .select('id, participant_id, student_id')
+          .eq('tournament_id', tournamentId)
+          .eq('character_name', sl.character_name)
+          .maybeSingle();
+
+        if (!existingSl) {
+          await supabase.from('tournament_smash_loadouts').insert({
+            tournament_id: tournamentId,
+            participant_id: pid,
+            student_id: sid,
+            character_name: sl.character_name,
+            main_characters: sl.main_characters,
+            side_characters: sl.side_characters,
+          });
+        } else if ((!existingSl.participant_id && pid) || (!existingSl.student_id && sid)) {
+          await supabase
+            .from('tournament_smash_loadouts')
+            .update({
+              participant_id: existingSl.participant_id ?? pid,
+              student_id: existingSl.student_id ?? sid,
+            })
+            .eq('id', existingSl.id);
         }
       }
     }

@@ -200,6 +200,13 @@ Exécutez ces 3 étapes **dans l'ordre exact** :
    - **Export EPUB 3 côté client** : bouton **« Télécharger en EPUB »** sur la page de garde du livre (si `allow_epub_export = true`), généré directement dans le navigateur avec `jszip` (couverture image ou SVG typographique de fallback si CORS, chapitres XHTML, `nav.xhtml`, `toc.ncx`, `content.opf`).
    - Compatible à 100 % avec le Mode Aperçu Local (1 livre démo fictif neutre) et le mode MJ **« Voir en tant que… »**.
 
+### Mise à jour v11 (Tournoi A vs K corrigé, LCQ ouvert à tous & Fiches Smash post-draft)
+1. **Migration SQL (`supabase/migration_v11.sql`)** : exécutez [`supabase/migration_v11.sql`](supabase/migration_v11.sql) dans le SQL Editor de Supabase (100 % idempotente) **après `migration_v10.sql`** :
+   - corrige la fin du **Tournoi Classe A vs Classe K** (QF #1 double élimination `Goro` / `Admond Traphine`, DF #1 `Yataro` 1–0 `Reinhold`, DF #2 `Kayn` Bye, Finale `Kayn` 1–0 `Yataro` avec mention publique de l'interruption par un chat ; `Rael Leukos` reste strictement isolé sans lien ni portrait) ;
+   - ajoute `entered_at_stage_order` et `is_lcq_wildcard` sur `public.tournament_participants`, vide `smash_info` et met à jour les règles du **LCQ Kirby Air Riders** (ouvert à tous, éliminés Épreuves 1 & 2 + candidats hors Top 32) ;
+   - crée la table `public.tournament_smash_loadouts` avec **RLS stricte** (**0 ligne** visible par les joueurs/visiteurs tant que les **16 picks** de draft ne sont pas placés), active Supabase Realtime, et seed uniquement les **15 fiches Smash validées** (12 Top 32 + 3 hors Top 32 : `Mahiru Hiruma`, `Akifumi`, `Alexander` — **`Illisio`, `Kayn` et `Lios` volontairement laissés vides** pour ajout manuel MJ).
+2. **Synchronisation optionnelle des scripts** : `npm.cmd run seed` est également aligné (non destructif) avec `migration_v11.sql`.
+
 ---
 
 ## 6. Déploiement gratuit sur GitHub Pages
