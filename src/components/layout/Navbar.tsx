@@ -44,6 +44,7 @@ export const NAV_MODULES: NavModuleItem[] = [
   { to: '/ranking', label: "Classement de l'École", shortLabel: 'Classement', icon: Trophy },
   { to: '/stele', label: 'Stèle des 10 Puissances', shortLabel: 'Top 10', icon: Crown },
   { to: '/tournaments', label: 'Tournois', shortLabel: 'Tournois', icon: Swords },
+  { to: '/chroniques', label: 'Chroniques', shortLabel: 'Chroniques', icon: BookOpen },
   { to: '/codex', label: 'Codex / Bingo Book', shortLabel: 'Bingo Book', icon: BookOpen },
   { to: '/glossary', label: 'Glossaire & Relations', shortLabel: 'Glossaire', icon: Network },
   { to: '/portraits', label: 'Visionneuse de Portraits', shortLabel: 'Portraits', icon: Image },
@@ -82,7 +83,7 @@ function sortPlayerProfiles(list: Profile[]): Profile[] {
     });
 }
 
-export function Navbar() {
+export function Navbar({ bannerOnly = false }: { bannerOnly?: boolean }) {
   const {
     isPreviewMode,
     isAuthenticated,
@@ -282,7 +283,8 @@ export function Navbar() {
           </div>
         )}
 
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
+        {!bannerOnly && (
+          <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
           {/* Logo système ORV */}
           <NavLink to="/" className="group flex shrink-0 items-center gap-3">
             <div className="relative flex h-9 w-9 items-center justify-center rounded-md border border-orv-cyan/50 bg-orv-cyan/10 shadow-[0_0_16px_rgba(0,210,255,0.22)] transition group-hover:border-orv-cyan">
@@ -405,10 +407,11 @@ export function Navbar() {
               {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
             </button>
           </div>
-        </div>
+          </div>
+        )}
 
         {/* Navigation Mobile / Tablette */}
-        {mobileOpen && (
+        {!bannerOnly && mobileOpen && (
           <div className="max-h-[calc(100dvh-4rem)] overflow-y-auto border-t border-sky-400/20 bg-[#040a1a] px-4 py-3 xl:hidden">
             <nav className="flex flex-col gap-1.5">
               {visibleModules.map((item) => {

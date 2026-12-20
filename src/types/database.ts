@@ -388,3 +388,46 @@ export interface CharacterSheetRecord {
   created_at: string;
   updated_at: string;
 }
+
+// === Module Chroniques (Livres POV & Liseuse) ===
+export type ChronicleVisibility = 'gm_only' | 'targeted' | 'players' | 'public';
+
+export interface ChronicleBook {
+  id: string;
+  owner_id: string | null;
+  slug: string;
+  title: string;
+  subtitle: string | null;
+  pov_character: string | null;
+  author_name: string | null;
+  synopsis: string | null;
+  cover_url: string | null;
+  accent_color: string;
+  visibility: ChronicleVisibility;
+  revealed_to_user_ids: string[];
+  share_link_enabled: boolean;
+  share_token: string;
+  allow_epub_export: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ChronicleChapter {
+  id: string;
+  book_id: string;
+  chapter_number: number;
+  title: string;
+  content_md: string;
+  word_count: number;
+  reading_time_min: number;
+  is_published: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ChronicleBookWithStats extends ChronicleBook {
+  published_chapter_count: number;
+  total_chapter_count: number;
+  total_words: number;
+  total_reading_time_min: number;
+}

@@ -4,6 +4,10 @@ import type {
   AccessToken,
   BingoBook,
   CharacterSheetRecord,
+  ChronicleBook,
+  ChronicleBookWithStats,
+  ChronicleChapter,
+  ChronicleVisibility,
   CodexCategory,
   CodexEntry,
   CodexVisibility,
@@ -38,6 +42,8 @@ import type {
 import {
   PREVIEW_BINGO_BOOKS,
   PREVIEW_CHARACTER_SHEETS,
+  PREVIEW_CHRONICLE_BOOKS,
+  PREVIEW_CHRONICLE_CHAPTERS,
   PREVIEW_CODEX,
   PREVIEW_ENTITY_NOTES,
   PREVIEW_NPCS,
@@ -74,6 +80,8 @@ const STORAGE_KEYS = {
   tournamentSlots: 'jdr_orv_preview_t_slots_v10',
   tournamentMatches: 'jdr_orv_preview_t_matches_v10',
   characterSheets: 'jdr_orv_preview_sheets_v10',
+  chronicleBooks: 'jdr_orv_preview_chronicle_books_v1',
+  chronicleChapters: 'jdr_orv_preview_chronicle_chapters_v1',
 };
 
 let viewAsReadOnly = false;
@@ -2973,5 +2981,675 @@ export async function deleteCharacterSheet(id: string): Promise<void> {
     return;
   }
   const { error } = await supabase.from('character_sheets').delete().eq('id', id);
+  if (error) throw error;
+}
+
+// ============================================================================
+// MODULE « CHRONIQUES » (Livres POV, Chapitres .md & Lien de partage direct)
+// ============================================================================
+
+function generateRandomToken(length = 16): string {
+  const alphabet = 'abcdefghijklmnopqrstuvwxyz0123456789';
+  const bytes = new Uint8Array(length);
+  if (typeof crypto !== 'undefined' && crypto.getRandomValues) {
+    crypto.getRandomValues(bytes);
+  } else {
+    for (let i = 0; i < length; i++) bytes[i] = Math.floor(Math.random() * 256);
+  }
+  return Array.from(bytes, (b) => alphabet[b % alphabet.length]).join('');
+}
+
+function estimateWordsAndTime(contentMd: string): { wordCount: number; readingTimeMin: number } {
+  const cleaned = contentMd
+    .replace(/```[\s\S]*?```/g, ' ')
+    .replace(/`[^`]*`/g, ' ')
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, ' ')
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+    .replace(/[*_~>#-]+/g, ' ')
+    .trim();
+  if (!cleaned) return { wordCount: 0, readingTimeMin: 1 };
+  const words = cleaned.split(/\s+/).filter((w) => /[A-Za-zÀ-ÖØ-öø-ÿ0-9]/.test(w));
+  const wordCount = words.length;
+  return { wordCount, readingTimeMin: Math.max(1, Math.round(wordCount / 230)) };
+}
+
+function isChronicleBookVisible(
+  book: ChronicleBook,
+  isAdmin: boolean,
+  currentUserId: string | null,
+  isAuthenticated: boolean,
+): boolean {
+  if (isAdmin) return true;
+  if (book.visibility === 'public') return true;
+  if (!isAuthenticated || !currentUserId) return false;
+  if (book.visibility === 'players') return true;
+  if (book.visibility === 'targeted') {
+    return (book.revealed_to_user_ids ?? []).includes(currentUserId);
+  }
+  return false;
+}
+
+function attachChronicleStats(
+  books: ChronicleBook[],
+  chapters: ChronicleChapter[],
+  isAdmin: boolean,
+): ChronicleBookWithStats[] {
+  const map = new Map<string, ChronicleChapter[]>();
+  for (const ch of chapters) {
+    if (!isAdmin && !ch.is_published) continue;
+    const arr = map.get(ch.book_id) ?? [];
+    arr.push(ch);
+    map.set(ch.book_id, arr);
+  }
+
+  return books.map((book) => {
+    const list = map.get(book.id) ?? [];
+    const published = list.filter((c) => c.is_published);
+    const statList = isAdmin ? list : published;
+    const totalWords = statList.reduce((sum, c) => sum + (c.word_count || 0), 0);
+    const totalTime = statList.reduce((sum, c) => sum + (c.reading_time_min || 1), 0);
+    return {
+      ...book,
+      published_chapter_count: published.length,
+      total_chapter_count: list.length,
+      total_words: totalWords,
+      total_reading_time_min: totalTime,
+    };
+  });
+}
+
+export async function fetchChronicleBooks(
+  isAdmin: boolean,
+  currentUserId: string | null,
+  isAuthenticated: boolean,
+): Promise<ChronicleBookWithStats[]> {
+  if (!isSupabaseConfigured || !supabase) {
+    const allBooks = loadLocal<ChronicleBook[]>(
+      STORAGE_KEYS.chronicleBooks,
+      PREVIEW_CHRONICLE_BOOKS,
+    );
+    const allChapters = loadLocal<ChronicleChapter[]>(
+      STORAGE_KEYS.chronicleChapters,
+      PREVIEW_CHRONICLE_CHAPTERS,
+    );
+    const visibleBooks = allBooks.filter((b) =>
+      isChronicleBookVisible(b, isAdmin, currentUserId, isAuthenticated),
+    );
+    return attachChronicleStats(visibleBooks, allChapters, isAdmin).sort((a, b) =>
+      b.updated_at.localeCompare(a.updated_at),
+    );
+  }
+
+  const { data: booksData, error: booksErr } = await supabase
+    .from('chronicle_books')
+    .select('*')
+    .order('updated_at', { ascending: false });
+  if (booksErr) throw booksErr;
+
+  const rawBooks = (booksData ?? []) as ChronicleBook[];
+  const visibleBooks = isViewAsReadOnly()
+    ? rawBooks.filter((b) => isChronicleBookVisible(b, isAdmin, currentUserId, isAuthenticated))
+    : rawBooks;
+
+  if (visibleBooks.length === 0) return [];
+
+  const visibleIds = visibleBooks.map((b) => b.id);
+  const { data: chData, error: chErr } = await supabase
+    .from('chronicle_chapters')
+    .select('id, book_id, chapter_number, title, word_count, reading_time_min, is_published, created_at, updated_at')
+    .in('book_id', visibleIds)
+    .order('chapter_number', { ascending: true });
+  if (chErr) throw chErr;
+
+  const rawChapters = (chData ?? []) as ChronicleChapter[];
+  const filteredChapters = isAdmin ? rawChapters : rawChapters.filter((c) => c.is_published);
+  return attachChronicleStats(visibleBooks, filteredChapters, isAdmin);
+}
+
+export async function fetchChronicleBookBySlug(
+  slug: string,
+  isAdmin: boolean,
+  currentUserId: string | null,
+  isAuthenticated: boolean,
+): Promise<{ book: ChronicleBook; chapters: ChronicleChapter[] } | null> {
+  if (!isSupabaseConfigured || !supabase) {
+    const allBooks = loadLocal<ChronicleBook[]>(
+      STORAGE_KEYS.chronicleBooks,
+      PREVIEW_CHRONICLE_BOOKS,
+    );
+    const book = allBooks.find((b) => b.slug === slug);
+    if (!book || !isChronicleBookVisible(book, isAdmin, currentUserId, isAuthenticated)) {
+      return null;
+    }
+    const allChapters = loadLocal<ChronicleChapter[]>(
+      STORAGE_KEYS.chronicleChapters,
+      PREVIEW_CHRONICLE_CHAPTERS,
+    );
+    const chapters = allChapters
+      .filter((c) => c.book_id === book.id && (isAdmin || c.is_published))
+      .sort((a, b) => a.chapter_number - b.chapter_number);
+    return { book, chapters };
+  }
+
+  const { data: bookData, error: bookErr } = await supabase
+    .from('chronicle_books')
+    .select('*')
+    .eq('slug', slug)
+    .maybeSingle();
+  if (bookErr) throw bookErr;
+  if (!bookData) return null;
+
+  const book = bookData as ChronicleBook;
+  if (isViewAsReadOnly() && !isChronicleBookVisible(book, isAdmin, currentUserId, isAuthenticated)) {
+    return null;
+  }
+
+  const { data: chData, error: chErr } = await supabase
+    .from('chronicle_chapters')
+    .select('*')
+    .eq('book_id', book.id)
+    .order('chapter_number', { ascending: true });
+  if (chErr) throw chErr;
+
+  const rawChapters = (chData ?? []) as ChronicleChapter[];
+  const chapters = isAdmin ? rawChapters : rawChapters.filter((c) => c.is_published);
+  return { book, chapters };
+}
+
+export async function fetchChronicleBookByShareLink(
+  slug: string,
+  token: string,
+): Promise<{ book: ChronicleBook; chapters: ChronicleChapter[] } | null> {
+  if (!isSupabaseConfigured || !supabase) {
+    const allBooks = loadLocal<ChronicleBook[]>(
+      STORAGE_KEYS.chronicleBooks,
+      PREVIEW_CHRONICLE_BOOKS,
+    );
+    const book = allBooks.find(
+      (b) =>
+        b.slug === slug &&
+        (b.visibility === 'public' || (b.share_link_enabled && b.share_token === token)),
+    );
+    if (!book) return null;
+    const allChapters = loadLocal<ChronicleChapter[]>(
+      STORAGE_KEYS.chronicleChapters,
+      PREVIEW_CHRONICLE_CHAPTERS,
+    );
+    const chapters = allChapters
+      .filter((c) => c.book_id === book.id && c.is_published)
+      .sort((a, b) => a.chapter_number - b.chapter_number);
+    return { book, chapters };
+  }
+
+  const { data, error } = await supabase.rpc('get_chronicle_book_by_share_link', {
+    p_slug: slug,
+    p_token: token,
+  });
+  if (error) throw error;
+  if (!data || typeof data !== 'object') return null;
+  const payload = data as { book: ChronicleBook; chapters: ChronicleChapter[] };
+  if (!payload.book) return null;
+  return {
+    book: {
+      ...payload.book,
+      revealed_to_user_ids: payload.book.revealed_to_user_ids ?? [],
+      share_token: payload.book.share_token ?? token,
+    },
+    chapters: Array.isArray(payload.chapters) ? payload.chapters : [],
+  };
+}
+
+export async function saveChronicleBook(
+  payload: {
+    id?: string;
+    slug?: string;
+    title: string;
+    subtitle?: string | null;
+    pov_character?: string | null;
+    author_name?: string | null;
+    synopsis?: string | null;
+    cover_url?: string | null;
+    accent_color?: string;
+    visibility: ChronicleVisibility;
+    revealed_to_user_ids: string[];
+    share_link_enabled: boolean;
+    share_token?: string;
+    allow_epub_export: boolean;
+  },
+  ownerId?: string | null,
+): Promise<ChronicleBook> {
+  assertNotViewingAs();
+  const now = new Date().toISOString();
+  const desiredSlug = (payload.slug?.trim() ? makeSlug(payload.slug) : makeSlug(payload.title));
+
+  if (!isSupabaseConfigured || !supabase) {
+    const list = loadLocal<ChronicleBook[]>(STORAGE_KEYS.chronicleBooks, PREVIEW_CHRONICLE_BOOKS);
+    if (payload.id) {
+      const idx = list.findIndex((b) => b.id === payload.id);
+      if (idx === -1) throw new Error('Livre introuvable.');
+      let slug = desiredSlug;
+      if (list.some((b) => b.slug === slug && b.id !== payload.id)) {
+        slug = `${desiredSlug}-${Date.now().toString(36).slice(-4)}`;
+      }
+      const updated: ChronicleBook = {
+        ...list[idx],
+        slug,
+        title: payload.title.trim(),
+        subtitle: payload.subtitle?.trim() || null,
+        pov_character: payload.pov_character?.trim() || null,
+        author_name: payload.author_name?.trim() || null,
+        synopsis: payload.synopsis?.trim() || null,
+        cover_url: payload.cover_url || null,
+        accent_color: payload.accent_color || '#38bdf8',
+        visibility: payload.visibility,
+        revealed_to_user_ids: payload.revealed_to_user_ids ?? [],
+        share_link_enabled: payload.share_link_enabled,
+        share_token: payload.share_token || list[idx].share_token || generateRandomToken(16),
+        allow_epub_export: payload.allow_epub_export,
+        updated_at: now,
+      };
+      list[idx] = updated;
+      saveLocal(STORAGE_KEYS.chronicleBooks, list);
+      return updated;
+    }
+
+    let slug = desiredSlug;
+    if (list.some((b) => b.slug === slug)) {
+      slug = `${desiredSlug}-${Date.now().toString(36).slice(-4)}`;
+    }
+    const created: ChronicleBook = {
+      id: `preview-book-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      owner_id: ownerId ?? null,
+      slug,
+      title: payload.title.trim(),
+      subtitle: payload.subtitle?.trim() || null,
+      pov_character: payload.pov_character?.trim() || null,
+      author_name: payload.author_name?.trim() || null,
+      synopsis: payload.synopsis?.trim() || null,
+      cover_url: payload.cover_url || null,
+      accent_color: payload.accent_color || '#38bdf8',
+      visibility: payload.visibility,
+      revealed_to_user_ids: payload.revealed_to_user_ids ?? [],
+      share_link_enabled: payload.share_link_enabled,
+      share_token: payload.share_token || generateRandomToken(16),
+      allow_epub_export: payload.allow_epub_export,
+      created_at: now,
+      updated_at: now,
+    };
+    list.unshift(created);
+    saveLocal(STORAGE_KEYS.chronicleBooks, list);
+    return created;
+  }
+
+  const row = {
+    slug: desiredSlug,
+    title: payload.title.trim(),
+    subtitle: payload.subtitle?.trim() || null,
+    pov_character: payload.pov_character?.trim() || null,
+    author_name: payload.author_name?.trim() || null,
+    synopsis: payload.synopsis?.trim() || null,
+    cover_url: payload.cover_url || null,
+    accent_color: payload.accent_color || '#38bdf8',
+    visibility: payload.visibility,
+    revealed_to_user_ids: payload.revealed_to_user_ids ?? [],
+    share_link_enabled: payload.share_link_enabled,
+    allow_epub_export: payload.allow_epub_export,
+  };
+
+  if (payload.id) {
+    const { data, error } = await supabase
+      .from('chronicle_books')
+      .update(row)
+      .eq('id', payload.id)
+      .select()
+      .single();
+    if (error) throw error;
+    return data as ChronicleBook;
+  }
+
+  const { data, error } = await supabase
+    .from('chronicle_books')
+    .insert({
+      ...row,
+      owner_id: ownerId ?? null,
+      share_token: payload.share_token || generateRandomToken(16),
+    })
+    .select()
+    .single();
+  if (error) throw error;
+  return data as ChronicleBook;
+}
+
+export async function regenerateChronicleShareToken(bookId: string): Promise<ChronicleBook> {
+  assertNotViewingAs();
+  const nextToken = generateRandomToken(16);
+  const now = new Date().toISOString();
+
+  if (!isSupabaseConfigured || !supabase) {
+    const list = loadLocal<ChronicleBook[]>(STORAGE_KEYS.chronicleBooks, PREVIEW_CHRONICLE_BOOKS);
+    const idx = list.findIndex((b) => b.id === bookId);
+    if (idx === -1) throw new Error('Livre introuvable.');
+    const updated: ChronicleBook = { ...list[idx], share_token: nextToken, updated_at: now };
+    list[idx] = updated;
+    saveLocal(STORAGE_KEYS.chronicleBooks, list);
+    return updated;
+  }
+
+  const { data, error } = await supabase
+    .from('chronicle_books')
+    .update({ share_token: nextToken })
+    .eq('id', bookId)
+    .select()
+    .single();
+  if (error) throw error;
+  return data as ChronicleBook;
+}
+
+export async function deleteChronicleBook(bookId: string): Promise<void> {
+  assertNotViewingAs();
+  if (!isSupabaseConfigured || !supabase) {
+    const books = loadLocal<ChronicleBook[]>(STORAGE_KEYS.chronicleBooks, PREVIEW_CHRONICLE_BOOKS);
+    const chapters = loadLocal<ChronicleChapter[]>(
+      STORAGE_KEYS.chronicleChapters,
+      PREVIEW_CHRONICLE_CHAPTERS,
+    );
+    saveLocal(
+      STORAGE_KEYS.chronicleBooks,
+      books.filter((b) => b.id !== bookId),
+    );
+    saveLocal(
+      STORAGE_KEYS.chronicleChapters,
+      chapters.filter((c) => c.book_id !== bookId),
+    );
+    return;
+  }
+
+  const { error } = await supabase.from('chronicle_books').delete().eq('id', bookId);
+  if (error) throw error;
+}
+
+export async function saveChronicleChapter(payload: {
+  id?: string;
+  book_id: string;
+  chapter_number: number;
+  title: string;
+  content_md: string;
+  is_published: boolean;
+}): Promise<ChronicleChapter> {
+  assertNotViewingAs();
+  const { wordCount, readingTimeMin } = estimateWordsAndTime(payload.content_md);
+  const now = new Date().toISOString();
+
+  if (!isSupabaseConfigured || !supabase) {
+    const list = loadLocal<ChronicleChapter[]>(
+      STORAGE_KEYS.chronicleChapters,
+      PREVIEW_CHRONICLE_CHAPTERS,
+    );
+    const books = loadLocal<ChronicleBook[]>(STORAGE_KEYS.chronicleBooks, PREVIEW_CHRONICLE_BOOKS);
+    if (payload.id) {
+      const idx = list.findIndex((c) => c.id === payload.id);
+      if (idx === -1) throw new Error('Chapitre introuvable.');
+      const updated: ChronicleChapter = {
+        ...list[idx],
+        chapter_number: payload.chapter_number,
+        title: payload.title.trim(),
+        content_md: payload.content_md,
+        word_count: wordCount,
+        reading_time_min: readingTimeMin,
+        is_published: payload.is_published,
+        updated_at: now,
+      };
+      list[idx] = updated;
+      saveLocal(STORAGE_KEYS.chronicleChapters, list);
+      const bIdx = books.findIndex((b) => b.id === payload.book_id);
+      if (bIdx !== -1) {
+        books[bIdx] = { ...books[bIdx], updated_at: now };
+        saveLocal(STORAGE_KEYS.chronicleBooks, books);
+      }
+      return updated;
+    }
+
+    const created: ChronicleChapter = {
+      id: `preview-ch-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      book_id: payload.book_id,
+      chapter_number: payload.chapter_number,
+      title: payload.title.trim(),
+      content_md: payload.content_md,
+      word_count: wordCount,
+      reading_time_min: readingTimeMin,
+      is_published: payload.is_published,
+      created_at: now,
+      updated_at: now,
+    };
+    list.push(created);
+    saveLocal(STORAGE_KEYS.chronicleChapters, list);
+    const bIdx = books.findIndex((b) => b.id === payload.book_id);
+    if (bIdx !== -1) {
+      books[bIdx] = { ...books[bIdx], updated_at: now };
+      saveLocal(STORAGE_KEYS.chronicleBooks, books);
+    }
+    return created;
+  }
+
+  const row = {
+    book_id: payload.book_id,
+    chapter_number: payload.chapter_number,
+    title: payload.title.trim(),
+    content_md: payload.content_md,
+    word_count: wordCount,
+    reading_time_min: readingTimeMin,
+    is_published: payload.is_published,
+  };
+
+  if (payload.id) {
+    const { data, error } = await supabase
+      .from('chronicle_chapters')
+      .update(row)
+      .eq('id', payload.id)
+      .select()
+      .single();
+    if (error) throw error;
+    await supabase.from('chronicle_books').update({ updated_at: now }).eq('id', payload.book_id);
+    return data as ChronicleChapter;
+  }
+
+  const { data, error } = await supabase
+    .from('chronicle_chapters')
+    .insert(row)
+    .select()
+    .single();
+  if (error) throw error;
+  await supabase.from('chronicle_books').update({ updated_at: now }).eq('id', payload.book_id);
+  return data as ChronicleChapter;
+}
+
+export interface ChronicleImportItem {
+  chapter_number: number;
+  title: string;
+  content_md: string;
+  is_published: boolean;
+  conflictMode: 'replace' | 'append';
+}
+
+export async function importChronicleChapters(
+  bookId: string,
+  items: ChronicleImportItem[],
+): Promise<ChronicleChapter[]> {
+  assertNotViewingAs();
+  if (items.length === 0) return [];
+  const now = new Date().toISOString();
+
+  if (!isSupabaseConfigured || !supabase) {
+    const list = loadLocal<ChronicleChapter[]>(
+      STORAGE_KEYS.chronicleChapters,
+      PREVIEW_CHRONICLE_CHAPTERS,
+    );
+    const bookChapters = list.filter((c) => c.book_id === bookId);
+    let maxNum = bookChapters.reduce((m, c) => Math.max(m, c.chapter_number), 0);
+    const results: ChronicleChapter[] = [];
+
+    for (const item of items) {
+      const { wordCount, readingTimeMin } = estimateWordsAndTime(item.content_md);
+      const existingIdx = list.findIndex(
+        (c) => c.book_id === bookId && c.chapter_number === item.chapter_number,
+      );
+      if (existingIdx !== -1 && item.conflictMode === 'replace') {
+        const updated: ChronicleChapter = {
+          ...list[existingIdx],
+          title: item.title.trim(),
+          content_md: item.content_md,
+          word_count: wordCount,
+          reading_time_min: readingTimeMin,
+          is_published: item.is_published,
+          updated_at: now,
+        };
+        list[existingIdx] = updated;
+        results.push(updated);
+      } else {
+        let num = item.chapter_number;
+        if (list.some((c) => c.book_id === bookId && c.chapter_number === num)) {
+          maxNum += 1;
+          num = maxNum;
+        } else if (num > maxNum) {
+          maxNum = num;
+        }
+        const created: ChronicleChapter = {
+          id: `preview-ch-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+          book_id: bookId,
+          chapter_number: num,
+          title: item.title.trim(),
+          content_md: item.content_md,
+          word_count: wordCount,
+          reading_time_min: readingTimeMin,
+          is_published: item.is_published,
+          created_at: now,
+          updated_at: now,
+        };
+        list.push(created);
+        results.push(created);
+      }
+    }
+
+    saveLocal(STORAGE_KEYS.chronicleChapters, list);
+    const books = loadLocal<ChronicleBook[]>(STORAGE_KEYS.chronicleBooks, PREVIEW_CHRONICLE_BOOKS);
+    const bIdx = books.findIndex((b) => b.id === bookId);
+    if (bIdx !== -1) {
+      books[bIdx] = { ...books[bIdx], updated_at: now };
+      saveLocal(STORAGE_KEYS.chronicleBooks, books);
+    }
+    return results;
+  }
+
+  // Supabase
+  const { data: existingRows, error: fetchErr } = await supabase
+    .from('chronicle_chapters')
+    .select('id, chapter_number')
+    .eq('book_id', bookId);
+  if (fetchErr) throw fetchErr;
+
+  const existingByNum = new Map<number, string>();
+  let maxNum = 0;
+  for (const r of (existingRows ?? []) as { id: string; chapter_number: number }[]) {
+    existingByNum.set(r.chapter_number, r.id);
+    if (r.chapter_number > maxNum) maxNum = r.chapter_number;
+  }
+
+  const results: ChronicleChapter[] = [];
+  for (const item of items) {
+    const { wordCount, readingTimeMin } = estimateWordsAndTime(item.content_md);
+    const existingId = existingByNum.get(item.chapter_number);
+    if (existingId && item.conflictMode === 'replace') {
+      const { data, error } = await supabase
+        .from('chronicle_chapters')
+        .update({
+          title: item.title.trim(),
+          content_md: item.content_md,
+          word_count: wordCount,
+          reading_time_min: readingTimeMin,
+          is_published: item.is_published,
+        })
+        .eq('id', existingId)
+        .select()
+        .single();
+      if (error) throw error;
+      results.push(data as ChronicleChapter);
+    } else {
+      let num = item.chapter_number;
+      if (existingByNum.has(num)) {
+        maxNum += 1;
+        num = maxNum;
+      } else if (num > maxNum) {
+        maxNum = num;
+      }
+      const { data, error } = await supabase
+        .from('chronicle_chapters')
+        .insert({
+          book_id: bookId,
+          chapter_number: num,
+          title: item.title.trim(),
+          content_md: item.content_md,
+          word_count: wordCount,
+          reading_time_min: readingTimeMin,
+          is_published: item.is_published,
+        })
+        .select()
+        .single();
+      if (error) throw error;
+      const created = data as ChronicleChapter;
+      existingByNum.set(created.chapter_number, created.id);
+      results.push(created);
+    }
+  }
+
+  await supabase.from('chronicle_books').update({ updated_at: now }).eq('id', bookId);
+  return results;
+}
+
+export async function reorderChronicleChapters(
+  bookId: string,
+  orderedChapterIds: string[],
+): Promise<void> {
+  assertNotViewingAs();
+  const now = new Date().toISOString();
+
+  if (!isSupabaseConfigured || !supabase) {
+    const list = loadLocal<ChronicleChapter[]>(
+      STORAGE_KEYS.chronicleChapters,
+      PREVIEW_CHRONICLE_CHAPTERS,
+    );
+    const rankMap = new Map<string, number>();
+    orderedChapterIds.forEach((id, i) => rankMap.set(id, i + 1));
+    let nextFallback = orderedChapterIds.length + 1;
+    const updated = list.map((c) => {
+      if (c.book_id !== bookId) return c;
+      const nextNum = rankMap.get(c.id) ?? nextFallback++;
+      return { ...c, chapter_number: nextNum, updated_at: now };
+    });
+    saveLocal(STORAGE_KEYS.chronicleChapters, updated);
+    return;
+  }
+
+  const { error } = await supabase.rpc('reorder_chronicle_chapters', {
+    p_book_id: bookId,
+    p_ordered_ids: orderedChapterIds,
+  });
+  if (error) throw error;
+  await supabase.from('chronicle_books').update({ updated_at: now }).eq('id', bookId);
+}
+
+export async function deleteChronicleChapter(chapterId: string): Promise<void> {
+  assertNotViewingAs();
+  if (!isSupabaseConfigured || !supabase) {
+    const list = loadLocal<ChronicleChapter[]>(
+      STORAGE_KEYS.chronicleChapters,
+      PREVIEW_CHRONICLE_CHAPTERS,
+    );
+    saveLocal(
+      STORAGE_KEYS.chronicleChapters,
+      list.filter((c) => c.id !== chapterId),
+    );
+    return;
+  }
+  const { error } = await supabase.from('chronicle_chapters').delete().eq('id', chapterId);
   if (error) throw error;
 }

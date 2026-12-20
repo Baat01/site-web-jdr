@@ -17,6 +17,7 @@ import {
 import { OrvWindow } from '../components/orv/OrvWindow';
 import { useAuth } from '../contexts/AuthContext';
 import {
+  fetchChronicleBooks,
   fetchCodexEntries,
   fetchEntityRelations,
   fetchNpcs,
@@ -27,7 +28,7 @@ import {
 } from '../data/dataService';
 
 export function HomePage() {
-  const { role, isAdmin, isPreviewMode, profile, effectiveUserId } = useAuth();
+  const { role, isAdmin, isAuthenticated, isPreviewMode, profile, effectiveUserId } = useAuth();
   const currentUserId = effectiveUserId ?? profile?.id ?? null;
   const [counts, setCounts] = useState({
     studentsTotal: 0,
@@ -38,6 +39,7 @@ export function HomePage() {
     orgsCount: 0,
     relationsCount: 0,
     tournamentsCount: 0,
+    chroniclesCount: 0,
   });
 
   useEffect(() => {
@@ -50,8 +52,9 @@ export function HomePage() {
       fetchOrganizations(isAdmin, currentUserId),
       fetchEntityRelations(isAdmin, currentUserId),
       fetchTournaments(isAdmin),
+      fetchChronicleBooks(isAdmin, currentUserId, isAuthenticated).catch(() => []),
     ])
-      .then(([students, powers, codex, npcs, orgs, rels, tournaments]) => {
+      .then(([students, powers, codex, npcs, orgs, rels, tournaments, chronicles]) => {
         if (!active) return;
         setCounts({
           studentsTotal: students.length,
@@ -62,13 +65,14 @@ export function HomePage() {
           orgsCount: orgs.length,
           relationsCount: rels.length,
           tournamentsCount: tournaments.length,
+          chroniclesCount: chronicles.length,
         });
       })
       .catch(() => {});
     return () => {
       active = false;
     };
-  }, [role, isAdmin, currentUserId]);
+  }, [role, isAdmin, isAuthenticated, currentUserId]);
 
   return (
     <div className="space-y-6">
@@ -107,6 +111,10 @@ export function HomePage() {
               <Link to="/tournaments" className="orv-btn-ghost">
                 <Swords className="h-4 w-4 text-sky-300" />
                 Tournois
+              </Link>
+              <Link to="/chroniques" className="orv-btn-ghost">
+                <BookOpen className="h-4 w-4 text-cyan-300" />
+                Chroniques
               </Link>
               <Link to="/character-sheet" className="orv-btn-ghost">
                 <ScrollText className="h-4 w-4 text-violet-300" />
@@ -326,27 +334,55 @@ export function HomePage() {
           </OrvWindow>
         </Link>
 
-        <Link to="/portraits" className="group block md:col-span-2 lg:col-span-3">
+        <Link to="/portraits" className="group block md:col-span-2 lg:col-span-1">
           <OrvWindow
             title="Module 07"
             subtitle="Archives Visuelles"
             className="h-full transition duration-200 group-hover:-translate-y-0.5 group-hover:border-orv-cyan/70"
           >
-            <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-              <div className="space-y-1.5">
+            <div className="flex h-full flex-col justify-between gap-4">
+              <div className="space-y-2">
                 <div className="flex items-center gap-2.5 text-orv-cyan">
                   <Image className="h-5 w-5" />
                   <h2 className="font-display text-xl font-bold uppercase tracking-wide text-white">
-                    Visionneuse de Portraits
+                    Portraits
                   </h2>
                 </div>
                 <p className="text-sm text-slate-300">
-                  Recherchez un personnage et inspectez son portrait en plein écran (avec protection
-                  anti-spoiler pour les joueurs et registre complet pour le MJ).
+                  Recherchez un personnage et inspectez son portrait en plein écran (anti-spoiler
+                  pour les joueurs et registre complet pour le MJ).
                 </p>
               </div>
               <span className="inline-flex shrink-0 items-center gap-1.5 font-display text-sm font-semibold text-orv-cyan group-hover:gap-2.5">
                 Ouvrir la galerie <ArrowRight className="h-4 w-4 transition-all" />
+              </span>
+            </div>
+          </OrvWindow>
+        </Link>
+
+        <Link to="/chroniques" className="group block md:col-span-2 lg:col-span-2">
+          <OrvWindow
+            title="Module 08"
+            subtitle="Bibliothèque & Liseuse"
+            className="h-full transition duration-200 group-hover:-translate-y-0.5 group-hover:border-orv-cyan/70"
+          >
+            <div className="flex h-full flex-col justify-between gap-4">
+              <div className="space-y-2">
+                <div className="flex items-center gap-2.5 text-orv-cyan">
+                  <BookOpen className="h-5 w-5" />
+                  <h2 className="font-display text-xl font-bold uppercase tracking-wide text-white">
+                    Chroniques
+                  </h2>
+                </div>
+                <p className="text-sm text-slate-300">
+                  Lisez les récits et livres POV dans une liseuse littéraire dédiée (5 thèmes,
+                  polices, lettrine, marque-pages locaux et reprise automatique de lecture).
+                </p>
+              </div>
+              <span className="inline-flex shrink-0 items-center gap-1.5 font-display text-sm font-semibold text-orv-cyan group-hover:gap-2.5">
+                Ouvrir la bibliothèque ({counts.chroniclesCount}{' '}
+                {counts.chroniclesCount > 1 ? 'livres' : 'livre'})
+                <ArrowRight className="h-4 w-4 transition-all" />
               </span>
             </div>
           </OrvWindow>

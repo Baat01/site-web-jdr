@@ -64,7 +64,7 @@ function blobToDataUrl(blob: Blob): Promise<string> {
  */
 export async function uploadJdrImage(
   file: File,
-  folder: 'students' | 'top10' | 'codex' | 'avatars',
+  folder: 'students' | 'top10' | 'codex' | 'avatars' | 'book-covers',
 ): Promise<string> {
   const validationError = validateImageFile(file);
   if (validationError) {

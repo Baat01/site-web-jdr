@@ -37,6 +37,9 @@ export default {
         'comic-body': ["'Comic Neue'", 'Inter', 'system-ui', 'sans-serif'],
         sans: ['Inter', 'sans-serif'],
         inter: ['Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+        newsreader: ['Newsreader', 'Georgia', 'serif'],
+        garamond: ["'EB Garamond'", 'Georgia', 'serif'],
+        atkinson: ["'Atkinson Hyperlegible'", 'Inter', 'sans-serif'],
         mono: ['JetBrains Mono', 'monospace'],
       },
       keyframes: {

@@ -188,6 +188,18 @@ Exécutez ces 3 étapes **dans l'ordre exact** :
    - applique strictement les filtres équivalents aux politiques RLS sur tous les modules (Classement, Stèle, Glossaire/Organisations/Relations, Codex/Bingo Book, Tournois, Fiches de personnages, Portraits).
 3. **Bingo Book discret** : les badges/mentions « Bingo Book » ont été retirés de l'interface joueur (`AuthModal`, `Navbar`, `HomePage`, `playerAccounts`) et ne subsistent que sous forme de pastille discrète `BB` dans le menu MJ « Voir en tant que… ».
 
+### Mise à jour v10 (Module « Chroniques » — Bibliothèque POV, Liseuse littéraire & Studio `.md`)
+1. **Migration SQL (`supabase/migration_v10.sql`)** : exécutez [`supabase/migration_v10.sql`](supabase/migration_v10.sql) dans le SQL Editor de Supabase (100 % idempotente) **avant de pousser sur `main`** :
+   - crée les tables `public.chronicle_books` et `public.chronicle_chapters` (avec triggers `updated_at`, index et contrainte `UNIQUE (book_id, chapter_number)`) ;
+   - active **RLS stricte** (`gm_only` / `targeted` via `revealed_to_user_ids` / `players` / `public`, chapitres `is_published = true` pour les non-admins) ;
+   - crée les RPC `get_chronicle_book_by_share_link(p_slug, p_token)` (accessible à `anon` et `authenticated` pour lire un livre partagé sans compte) et `reorder_chronicle_chapters(p_book_id, p_ordered_ids)` (`ADMIN` uniquement) ;
+   - active Supabase Realtime sur les deux tables.
+2. **Nouvel onglet « Chroniques »** (`/chroniques`, `/chroniques/:slug`, `/chroniques/:slug/chapitre/:chapterNumber` et variantes `/partage/:token`) :
+   - **Studio MJ** : création/configuration de livres, couvertures WebP (`jdr-media/book-covers/`) ou typographiques automatiques, import multi-chapitres `.md` (drag & drop, tri naturel, extraction `# H1`, gestion conflits remplacer/ajouter), réordonnancement, édition Markdown en ligne avec aperçu en direct, liens de partage secrets.
+   - **Liseuse littéraire** : 5 thèmes (*Papier*, *Sépia*, *Nuit*, *Encre OLED*, *Système ORV*), 4 polices (*Newsreader*, *EB Garamond*, *Inter*, *Atkinson Hyperlegible*), **mode Défilement continu ou Livre paginé** (1 page sur mobile/tablette, option **Double page** avec ombre de reliure centrale sur grand écran ≥ 1100 px, swipe tactile & flèches `←`/`→`), taille/interligne/largeur/alignement justifié/lettrine, barre de progression, mode Zen auto-masquant, marque-pages locaux, reprise automatique (`localStorage`) et raccourcis clavier (`←`/`→`, `T`, `A`, `H`).
+   - **Export EPUB 3 côté client** : bouton **« Télécharger en EPUB »** sur la page de garde du livre (si `allow_epub_export = true`), généré directement dans le navigateur avec `jszip` (couverture image ou SVG typographique de fallback si CORS, chapitres XHTML, `nav.xhtml`, `toc.ncx`, `content.opf`).
+   - Compatible à 100 % avec le Mode Aperçu Local (1 livre démo fictif neutre) et le mode MJ **« Voir en tant que… »**.
+
 ---
 
 ## 6. Déploiement gratuit sur GitHub Pages

@@ -6,7 +6,7 @@ import { resolveAssetUrl } from '../../lib/supabase';
 interface ImagePickerProps {
   value: string | null | undefined;
   onChange: (nextUrl: string | null) => void;
-  folder: 'students' | 'top10' | 'codex' | 'avatars';
+  folder: 'students' | 'top10' | 'codex' | 'avatars' | 'book-covers';
   label?: string;
 }
 

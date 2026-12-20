@@ -5,6 +5,8 @@ import type {
   AccessToken,
   BingoBook,
   CharacterSheetRecord,
+  ChronicleBook,
+  ChronicleChapter,
   CodexEntry,
   EntityNote,
   EntityRelation,
@@ -5100,6 +5102,55 @@ export const PREVIEW_CHARACTER_SHEETS: CharacterSheetRecord[] = [
         }
       ]
     }
+  }
+];
+
+export const PREVIEW_CHRONICLE_BOOKS: ChronicleBook[] = [
+  {
+    "id": "preview-book-demo-1",
+    "owner_id": "preview-admin",
+    "slug": "carnets-observateur",
+    "title": "Les Carnets de l'Observateur",
+    "subtitle": "Chronique de démonstration — Archives Neutres",
+    "pov_character": "Chroniqueur Anonyme",
+    "author_name": "Archive Système",
+    "synopsis": "Deux courts fragments de démonstration illustrant la mise en page littéraire, les dialogues français, les passages en italique, les séparateurs de scène et la sauvegarde de lecture locale.",
+    "cover_url": null,
+    "accent_color": "#38bdf8",
+    "visibility": "public",
+    "revealed_to_user_ids": [],
+    "share_link_enabled": true,
+    "share_token": "demo7f4a9c2e8b10",
+    "allow_epub_export": true,
+    "created_at": "2026-01-10T10:00:00.000Z",
+    "updated_at": "2026-01-12T18:30:00.000Z"
+  }
+];
+
+export const PREVIEW_CHRONICLE_CHAPTERS: ChronicleChapter[] = [
+  {
+    "id": "preview-ch-demo-1",
+    "book_id": "preview-book-demo-1",
+    "chapter_number": 1,
+    "title": "L'Encre et la Pluie",
+    "content_md": "La pluie tambourinait contre les hautes verrières de la bibliothèque suspendue, traçant de lentes rigoles argentées sur le verre épais. Sur la table en chêne sombre, une lampe à huile projetait un halo tiède entre deux piles de parchemins oubliés.\n\n*Il faut toujours noter ce que les autres croient anodin*, se répéta le scribe en trempant sa plume. *Les grands bouleversements naissent rarement sous les projecteurs ; ils germent dans le silence d’un couloir vide.*\n\n— Vous travaillez encore tard, remarqua une voix douce depuis l’arche d’entrée.\n\nLe chroniqueur releva les yeux sans précipitation. Une lanterne au verre bleuté oscillait au bout des doigts de l’archiviste, révélant les rayonnages silencieux qui s’élevaient vers la voûte.\n\n— Les dates ne s’alignent pas, répondit-il. « Trois témoins, trois horaires différents », dit le rapport. Et pourtant, personne n’a pensé à vérifier les horloges de l’aile ouest.\n\n— Peut-être que le temps lui-même préfère les énigmes.\n\n***\n\nÀ minuit passé, lorsque les pas se furent éteints le long des balcons, il referma le registre de cuir et souffla la flamme. Une odeur de cire chaude et de papier ancien persista dans l’obscurité.\n\n> « Celui qui écrit l’histoire ne doit pas choisir un camp ; il doit seulement veiller à ce que la lampe reste allumée jusqu’au matin. »\n\nDehors, la brume montait doucement entre les arches de pierre, enveloppant la cour d’un voile pâle.",
+    "word_count": 224,
+    "reading_time_min": 1,
+    "is_published": true,
+    "created_at": "2026-01-10T10:05:00.000Z",
+    "updated_at": "2026-01-10T10:05:00.000Z"
+  },
+  {
+    "id": "preview-ch-demo-2",
+    "book_id": "preview-book-demo-1",
+    "chapter_number": 2,
+    "title": "La Page Manquante",
+    "content_md": "Le lendemain matin, un vent sec chassa les derniers nuages. Depuis la passerelle supérieure, la ville s’éveillait par strates : d’abord les marchés aux épices en contrebas, puis les ateliers de verrerie dont les fourneaux rougissaient déjà l’horizon.\n\n*Trois marches, puis le palier en marbre gris.* Chaque détail revenait avec une netteté singulière, comme si le carnet ouvert sur ses genoux conservait davantage que de simples phrases tracées à l’encre noire.\n\n— Avez-vous retrouvé la page manquante ? demanda le jeune messager en s’arrêtant hors d’haleine.\n\n— Non, mais j’ai trouvé mieux : la trace de celui qui l’a arrachée.\n\nLe garçon haussa les sourcils, perplexe, avant d’esquisser un sourire nerveux.\n\n— Est-ce une bonne nouvelle ou le début des ennuis ?\n\n— Les deux vont généralement de pair, soupira le chroniqueur en glissant le marque-page de soie entre les feuillets.\n\n***\n\nVers midi, les cloches résonnèrent au loin. Il nota une dernière ligne dans la marge — une simple date entourée d’un trait fin — puis referma le volume, prêt à poursuivre la route vers le prochain chapitre.",
+    "word_count": 171,
+    "reading_time_min": 1,
+    "is_published": true,
+    "created_at": "2026-01-12T18:30:00.000Z",
+    "updated_at": "2026-01-12T18:30:00.000Z"
   }
 ];
 
