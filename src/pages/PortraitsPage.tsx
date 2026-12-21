@@ -166,22 +166,25 @@ export function PortraitsPage() {
       });
     }
 
-    // 2. Top 10 (joueurs : silhouette si non révélé ; MJ : illustration complète)
+    // 2. Top 10 (joueurs : uniquement le titre + silhouette tant que non révélé ; MJ : nom + illustration)
     for (const p of powers) {
-      const showIllustration = isAdmin || p.is_revealed;
-      const img = showIllustration
+      const showIdentity = isAdmin || p.is_revealed;
+      const img = showIdentity
         ? p.custom_image_url || p.illustration_path
         : p.silhouette_path;
+      const label = showIdentity ? p.name : p.title;
       push({
         key: `power:${p.rank}`,
-        normalizedName: normalizeQuery(p.name),
-        displayName: p.name,
+        normalizedName: normalizeQuery(label),
+        displayName: label,
         imageUrl: img,
         kind: 'power',
-        subtitle: `Top 10 #${p.rank} · ${p.title}${!p.is_revealed ? ' (Silhouette)' : ''}`,
-        sheetTo: '/stele',
+        subtitle: showIdentity
+          ? `Top 10 #${p.rank} · ${p.title}${!p.is_revealed ? ' (non révélée)' : ''}`
+          : `Top 10 #${p.rank} · Identité voilée (Silhouette)`,
+        sheetTo: `/stele?power=${p.rank}`,
         isHidden: !p.is_revealed,
-        isSilhouette: !showIllustration,
+        isSilhouette: !showIdentity,
       });
     }
 
